@@ -1,7 +1,7 @@
 modLoader = "javafml"
 loaderVersion = "${neoforge_loader_version_range}"
 license = "${license}"
-issueTrackerURL = "https://github.com/WBMJunior-Minecraft/ServerUtilityCommands/issues"
+issueTrackerURL = "https://github.com/WBMJunior-Minecraft/server-utility-commands/issues"
 
 [[mods]]
 modId = "${mod_id}"

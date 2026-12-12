@@ -10,8 +10,8 @@
     ],
     "contact": {
         "homepage": "https://modrinth.com/mod/server-utility-commands",
-        "sources": "https://github.com/WBMJunior-Minecraft/ServerUtilityCommands",
-        "issues": "https://github.com/WBMJunior-Minecraft/ServerUtilityCommands/issues"
+        "sources": "https://github.com/WBMJunior-Minecraft/server-utility-commands",
+        "issues": "https://github.com/WBMJunior-Minecraft/server-utility-commands/issues"
     },
     "license": "${license}",
     "icon": "${mod_id}.png",
