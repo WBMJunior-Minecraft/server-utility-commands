@@ -8,6 +8,9 @@
 - With Xaero's World Map on the client, World Prune entries in the map's right-click menu preview a removal for a spot or a dragged selection.
 - New config section `worldPrune` and permission node `prune` (level 4 by default).
 
+### Fixed
+- In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
+
 ## 1.0.0
 
 Rewritten for Minecraft 26.x, with Fabric and NeoForge builds from one codebase.

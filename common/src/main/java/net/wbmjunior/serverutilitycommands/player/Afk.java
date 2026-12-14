@@ -1,6 +1,7 @@
 package net.wbmjunior.serverutilitycommands.player;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -45,8 +46,9 @@ public final class Afk {
 
     /** Runs once a second. */
     public static void tick(MinecraftServer server) {
-        // The game records action times on this clock.
-        long now = System.nanoTime() / 1_000_000L;
+        // Compare on the game's own clock. A world opened from the game client uses the client's clock,
+        // which isn't System.nanoTime, so mixing the two marked every active player AFK each second.
+        long now = Util.getMillis();
         long autoAfk = net.wbmjunior.serverutilitycommands.config.Config.get().autoAfkMillis();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             Long since = AFK.get(player.getUUID());
