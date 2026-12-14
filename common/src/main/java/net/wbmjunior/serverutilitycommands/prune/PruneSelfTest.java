@@ -27,7 +27,7 @@ public final class PruneSelfTest {
     private static final int SIZE = 8;
     private static final int TIMEOUT_TICKS = 20 * 120;
 
-    private enum Step { WAIT_UNLOAD, WAIT_FLUSH, SCAN, REMOVE, CHECK_REMOVED, WAIT_UNLOAD_AGAIN, UNDO, CHECK_UNDONE, DONE }
+    private enum Step { WAIT_UNLOAD, WAIT_FLUSH, SCAN, REMOVE, CHECK_REMOVED, WAIT_UNLOAD_AGAIN, UNDO, CHECK_UNDONE, AREA_SCAN, DONE }
 
     private final MinecraftServer server;
     private final ServerLevel level;
@@ -54,7 +54,42 @@ public final class PruneSelfTest {
     public static PruneSelfTest start(MinecraftServer server, List<String> failures) {
         PruneSelfTest test = new PruneSelfTest(server, failures);
         test.build();
+        test.checkRects();
+        WorldPrune.addListener(test.maps);
         return test;
+    }
+
+    /** Stands in for a web map, to see that it's told when a plan appears and goes. */
+    private final class FakeMap implements WorldPrune.PlanListener {
+        int chunksShown = -1;
+        boolean gone;
+
+        @Override
+        public void planShown(ServerLevel shownLevel, String owner, String ownerName, long[] chunks) {
+            if ("server".equals(owner)) {
+                chunksShown = chunks.length;
+                gone = false;
+            }
+        }
+
+        @Override
+        public void planGone(String owner) {
+            if ("server".equals(owner)) gone = true;
+        }
+    }
+
+    private final FakeMap maps = new FakeMap();
+
+    private void checkRects() {
+        long[] chunks = new long[10];
+        int n = 0;
+        for (int x = 0; x < 3; x++) {
+            for (int z = 0; z < 3; z++) chunks[n++] = ChunkKeys.pack(x - 1, z - 1);
+        }
+        chunks[n] = ChunkKeys.pack(10, -7);
+        java.util.List<ChunkRects.Rect> rects = ChunkRects.merge(chunks);
+        check("map areas join a 3 by 3 block into one shape", rects.size() == 2
+                && rects.get(0).equals(new ChunkRects.Rect(-1, -1, 1, 1)) && rects.get(1).chunks() == 1);
     }
 
     private long key(int dx, int dz) {
@@ -170,6 +205,21 @@ public final class PruneSelfTest {
                 case CHECK_UNDONE -> {
                     level.getChunk(x0 + 2, z0 + 2);
                     check("undo brings the original chunk back", level.getBlockState(marker(2, 2)).is(Blocks.DIAMOND_BLOCK));
+                    if (!failures.isEmpty()) yield finish();
+                    // An area someone picked keeps chunks that are loaded right now in the plan; they're
+                    // only skipped if still loaded at confirm. The chunk was just loaded above.
+                    ScanTask.start(source, level, new PruneScanner.Area(x0 + 2, z0 + 2, x0 + 2, z0 + 2, true), null);
+                    next(Step.AREA_SCAN);
+                    yield false;
+                }
+                case AREA_SCAN -> {
+                    if (WorldPrune.running() != null) yield false;
+                    check("a web map is shown the plan", maps.chunksShown == 1 && !maps.gone);
+                    PrunePlan plan = WorldPrune.takePlan("server");
+                    check("a web map is told when the plan goes", maps.gone);
+                    check("an area plan keeps a loaded chunk in it", plan != null && contains(plan, key(2, 2)));
+                    level.getChunk(x0 + 2, z0 + 2);
+                    check("confirm sees which planned chunks are loaded", plan != null && WorldPrune.loadedNow(server, plan) == 1);
                     yield finish();
                 }
                 case DONE -> true;

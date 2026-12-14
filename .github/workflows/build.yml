@@ -43,6 +43,17 @@ jobs:
             unzip -l "$jar" | grep -q "serverutilitycommands.xaero.mixins.json"
             unzip -l "$jar" | grep -q "net/wbmjunior/serverutilitycommands/compat/xaero/mixin/GuiMapMixin.class"
             unzip -p "$jar" "$meta" | grep -q "serverutilitycommands.xaero.mixins.json"
+            unzip -l "$jar" | grep -q "net/wbmjunior/serverutilitycommands/gui/screen/WorldPruneGui.class"
+            unzip -l "$jar" | grep -q "net/wbmjunior/serverutilitycommands/compat/journeymap/PruneJourneyMapPlugin.class"
+            unzip -l "$jar" | grep -q "net/wbmjunior/serverutilitycommands/compat/bluemap/PruneBlueMap.class"
+            unzip -l "$jar" | grep -q "serverutilitycommands.voxelmap.mixins.json"
+            unzip -l "$jar" | grep -q "net/wbmjunior/serverutilitycommands/compat/voxelmap/mixin/GuiPersistentMapMixin.class"
+            unzip -p "$jar" "$meta" | grep -q "serverutilitycommands.voxelmap.mixins.json"
+            # The map mods are only compiled against, never bundled.
+            if unzip -l "$jar" | grep -qE " (journeymap|com/mamiyaotaru|de/bluecolored|com/flowpowered)/"; then
+              echo "$jar bundles a map mod's classes"
+              exit 1
+            fi
             # Xaero's World Map is only compiled against, never bundled.
             if unzip -l "$jar" | grep -q " xaero/"; then
               echo "$jar bundles Xaero's classes"

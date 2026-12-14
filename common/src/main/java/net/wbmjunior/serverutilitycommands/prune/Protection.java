@@ -19,11 +19,13 @@ import java.util.UUID;
  * The chunks World Prune always keeps in one world: around world spawn, /spawn, warps, every player's
  * homes and last known place, players online now, and the places added with /prune protect.
  * Built on the server thread, then only read.
+ * <p>
+ * An area plan leaves out the admin who made it: they're often standing in the very place they want gone.
  */
 final class Protection {
     private Protection() {}
 
-    static LongSet build(ServerLevel level, int radius) {
+    static LongSet build(ServerLevel level, int radius, UUID planner) {
         MinecraftServer server = level.getServer();
         String dimension = level.dimension().identifier().toString();
         LongSet keep = new LongOpenHashSet();
@@ -44,7 +46,7 @@ final class Protection {
             add(keep, dimension, player.lastLocation(), radius);
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.level() == level) addBlock(keep, player.getX(), player.getZ(), radius);
+            if (player.level() == level && !player.getUUID().equals(planner)) addBlock(keep, player.getX(), player.getZ(), radius);
         }
         return keep;
     }

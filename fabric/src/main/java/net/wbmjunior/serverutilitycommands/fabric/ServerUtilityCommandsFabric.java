@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
+import net.wbmjunior.serverutilitycommands.compat.bluemap.PruneBlueMap;
 import net.wbmjunior.serverutilitycommands.util.Perms;
 
 /** Fabric entry point. It only forwards loader events to the shared code. */
@@ -17,6 +18,14 @@ public final class ServerUtilityCommandsFabric implements ModInitializer {
     public void onInitialize() {
         ServerUtilityCommands.init(FabricLoader.getInstance().getConfigDir());
         Perms.setBridge(FabricPermissions.find());
+        if (FabricLoader.getInstance().isModLoaded("bluemap")) {
+            try {
+                PruneBlueMap.register();
+                ServerUtilityCommands.LOG.info("BlueMap found, World Prune plans will show on its web map");
+            } catch (LinkageError e) {
+                ServerUtilityCommands.LOG.warn("BlueMap is installed but its API wasn't recognized, so plans won't show on it", e);
+            }
+        }
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 ServerUtilityCommands.registerCommands(dispatcher));
         ServerLifecycleEvents.SERVER_STARTED.register(ServerUtilityCommands::onServerStarted);

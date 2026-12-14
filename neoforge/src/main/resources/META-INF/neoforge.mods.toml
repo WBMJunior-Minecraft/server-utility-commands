@@ -22,6 +22,10 @@ config = "${mod_id}.mixins.json"
 [[mixins]]
 config = "${mod_id}.xaero.mixins.json"
 
+# Only does anything on a client that also has VoxelMap.
+[[mixins]]
+config = "${mod_id}.voxelmap.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

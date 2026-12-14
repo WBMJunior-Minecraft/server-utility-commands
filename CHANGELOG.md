@@ -5,7 +5,11 @@
 ### Added
 - World Prune (`/prune`): removes chunks players barely visited, so the save shrinks and the land regenerates fresh. Every removal is previewed first, needs a confirmation, and is backed up so `/prune undo` can put it back. Chunks near spawn, warps, homes, players and protected areas stay, along with chunks people spent time in or left signs or items in.
 - Protected areas for World Prune: `/prune protect add`, `remove` and `list`.
-- With Xaero's World Map on the client, World Prune entries in the map's right-click menu preview a removal for a spot or a dragged selection.
+- `/prune here` previews a removal around you, with red lines on the ground around the chunks that would go (`/prune outline` turns them off).
+- A World Prune page in the `/admin` menu, so pruning needs no commands.
+- With Xaero's World Map, JourneyMap or VoxelMap on the client, World Prune entries in the map's right-click menu preview a removal for a spot or a selected area.
+- With BlueMap on the server, a World Prune plan is drawn on its web map until it's confirmed or dropped.
+- `/prune confirm anyway` carries out a plan while some of its chunks are loaded, skipping those.
 - New config section `worldPrune` and permission node `prune` (level 4 by default).
 
 ## 1.0.0

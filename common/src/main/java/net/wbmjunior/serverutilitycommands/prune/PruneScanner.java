@@ -81,10 +81,9 @@ final class PruneScanner {
         int keptProtected = 0;
         int keptLoaded = 0;
         for (long key : sizes.keySet()) {
-            if (area != null && !area.contains(ChunkKeys.x(key), ChunkKeys.z(key))) {
-                kept.add(key);
-                continue;
-            }
+            // Outside a picked area: not read, and not treated as kept, so the area's own edge can go.
+            // The admin picked that edge; the buffer only guards what's kept inside it.
+            if (area != null && !area.contains(ChunkKeys.x(key), ChunkKeys.z(key))) continue;
             existing++;
             if (protectedChunks.contains(key)) {
                 kept.add(key);

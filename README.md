@@ -126,7 +126,7 @@ Worlds grow with land someone flew past once and never came back to. World Prune
 
 Nothing is removed without a preview, a confirmation and a backup:
 
-1. `/prune scan` looks through the saved world and shows what could go and why the rest stays. Nothing changes yet.
+1. `/prune here` looks at the chunks around you (8 chunks out by default), and `/prune scan` looks through a whole world. Either one shows what could go and why the rest stays, and draws red lines on the ground around the chunks that would go when you're close by. Nothing changes yet.
 2. `/prune confirm` (or the Confirm button) first copies every chunk it will remove into a backup in `world/serverutilitycommands/prune-backups/`, then removes them. Plans expire after 10 minutes.
 3. `/prune undo` puts the last removal back exactly as it was, even if someone has visited and regenerated those spots since. Chunks loaded at that moment are skipped and can be put back later.
 
@@ -134,16 +134,19 @@ A chunk stays when any of these is true:
 
 - Players spent more than 2 minutes in it in total (the game's own inhabited time).
 - It holds a sign, or a chest or other container with items that aren't untouched loot.
-- It's within 8 chunks of the world spawn, the `/spawn` point, a warp, anyone's home or last location, an online player, or an area protected with `/prune protect`.
-- It's loaded right now.
+- It's within 8 chunks of the world spawn, the `/spawn` point, a warp, anyone's home or last location, another online player, or an area protected with `/prune protect`. The admin making the plan doesn't count, so `/prune here` can look at the land around you.
+- It's loaded right now. A plan for an area can still list loaded chunks; when you confirm, any that are still loaded are skipped, and SUC tells you which so you can move away first (or confirm anyway for the rest).
 - It's right next to a kept chunk, so new land never cuts through a build or a structure.
 
 | Command | What it does |
 | --- | --- |
 | `/prune` or `/prune status` | Shows what World Prune is doing, and the commands |
+| `/prune here [radius] [all]` | Previews a removal in the chunks around you, 8 out by default and up to 64. With `all`, every chunk in that square can go, however long it was visited |
 | `/prune scan [world] [maxVisitSeconds]` | Previews a removal across a whole world, with a visit limit other than the config's if you like |
 | `/prune area <world> <x1> <z1> <x2> <z2> [all]` | Previews a removal in a rectangle of chunk coordinates (block coordinates divided by 16). With `all`, every chunk in it can go, however long it was visited and whatever is built there; protected and loaded chunks still stay |
 | `/prune show` / `confirm` / `cancel` | Shows your plan again, carries it out, or drops it |
+| `/prune confirm anyway` | Carries out the plan even though some of its chunks are loaded, skipping those |
+| `/prune outline` | Turns the red lines around your plan's chunks on or off |
 | `/prune undo [backup]` | Puts a removal back, the latest one if no name is given |
 | `/prune backups` / `backups delete <backup>` | Lists the backups with their size, or deletes one to free the space |
 | `/prune protect add <name> [radius]` | Protects the chunks around where you stand (8 chunks by default) |
@@ -151,15 +154,21 @@ A chunk stays when any of these is true:
 
 Only one scan, removal or undo runs at a time, and the server keeps playing while it does.
 
-### From the map, with Xaero's World Map
+### From the /admin menu
 
-If the client also has SUC and [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map), right-clicking the full-screen map adds World Prune entries:
+Admins with the `prune` permission see a **World Prune** button on the `/admin` dashboard. Its page has buttons to look around you (with the distance to pick), look at the whole world, show, confirm or cancel the plan, undo, list backups and protect an area, so no commands are needed.
 
-- **Prune: barely visited chunks near here:** previews a removal 16 chunks around the spot.
-- **Prune: this chunk:** previews removing just that chunk.
-- With a selection dragged on the map: **barely visited chunks in selection**, or **every chunk in selection**.
+### From a map mod
+
+If the admin's client also has SUC and one of these map mods, World Prune shows up on its full-screen map:
+
+- [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map): right-click for **Prune: barely visited chunks near here** (16 chunks around the spot) or **Prune: this chunk**. With a selection dragged on the map, there are also **barely visited chunks in selection** and **every chunk in selection**.
+- [JourneyMap](https://modrinth.com/mod/journeymap): right-click for **near here** and **this chunk**.
+- [VoxelMap](https://modrinth.com/mod/voxelmap-updated): right-click for **near here** and **this chunk**. While its measuring tool is on, right-click another spot for **barely visited chunks in measured area** or **every chunk in measured area**.
 
 Each one only runs `/prune area` and shows the preview in chat, so the usual Confirm step, backup and protections all apply, and players without the permission just get a "no permission" message. Players don't need SUC or the map mod to join; this is only an extra for admins who have both.
+
+If the server runs [BlueMap](https://modrinth.com/plugin/bluemap), every plan is also drawn in red on its web map, so you can look it over from a browser before confirming. It's taken off again once the plan is confirmed, cancelled or runs out.
 
 ## Permissions
 

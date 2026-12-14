@@ -15,6 +15,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
+import net.wbmjunior.serverutilitycommands.compat.bluemap.PruneBlueMap;
 import net.wbmjunior.serverutilitycommands.inventory.CuriosAccess;
 import net.wbmjunior.serverutilitycommands.player.DisplayNames;
 import net.wbmjunior.serverutilitycommands.util.Perms;
@@ -36,6 +37,14 @@ public final class ServerUtilityCommandsNeoForge {
                 ServerUtilityCommands.LOG.info("Curios found, /curiosee is on");
             } catch (ReflectiveOperationException | LinkageError e) {
                 ServerUtilityCommands.LOG.warn("Curios is installed but its API wasn't recognized, so /curiosee is off", e);
+            }
+        }
+        if (ModList.get().isLoaded("bluemap")) {
+            try {
+                PruneBlueMap.register();
+                ServerUtilityCommands.LOG.info("BlueMap found, World Prune plans will show on its web map");
+            } catch (LinkageError e) {
+                ServerUtilityCommands.LOG.warn("BlueMap is installed but its API wasn't recognized, so plans won't show on it", e);
             }
         }
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->

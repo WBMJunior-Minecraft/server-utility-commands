@@ -34,6 +34,8 @@ import java.util.Map;
  */
 public final class PruneCommands {
     private static final int MAX_AREA_CHUNKS = 1_000_000;
+    static final int DEFAULT_HERE_RADIUS = 8;
+    static final int MAX_HERE_RADIUS = 64;
 
     private static final SuggestionProvider<CommandSourceStack> BACKUPS = Suggestions.of((source, builder) -> {
         for (PruneBackups.Manifest manifest : PruneBackups.list(source.getServer())) {
@@ -71,8 +73,17 @@ public final class PruneCommands {
                                                         .then(Commands.argument("z2", Args.integer(-2_000_000, 2_000_000))
                                                                 .executes(ctx -> area(ctx, false))
                                                                 .then(Commands.literal("all").executes(ctx -> area(ctx, true)))))))))
+                .then(Commands.literal("here")
+                        .executes(ctx -> here(ctx, DEFAULT_HERE_RADIUS, false))
+                        .then(Commands.literal("all").executes(ctx -> here(ctx, DEFAULT_HERE_RADIUS, true)))
+                        .then(Commands.argument("radius", Args.integer(1, MAX_HERE_RADIUS))
+                                .executes(ctx -> here(ctx, Args.getInteger(ctx, "radius"), false))
+                                .then(Commands.literal("all").executes(ctx -> here(ctx, Args.getInteger(ctx, "radius"), true)))))
                 .then(Commands.literal("show").executes(PruneCommands::show))
-                .then(Commands.literal("confirm").executes(PruneCommands::confirm))
+                .then(Commands.literal("outline").executes(PruneCommands::outline))
+                .then(Commands.literal("confirm")
+                        .executes(ctx -> confirm(ctx, false))
+                        .then(Commands.literal("anyway").executes(ctx -> confirm(ctx, true))))
                 .then(Commands.literal("cancel").executes(PruneCommands::cancel))
                 .then(Commands.literal("undo")
                         .executes(ctx -> undo(ctx, null))
@@ -117,7 +128,8 @@ public final class PruneCommands {
             return 1;
         }
         source.sendSuccess(() -> Messages.info("World Prune removes chunks players barely visited, so they generate fresh. "
-                + "Start with /prune scan, a dry run that changes nothing. /prune protect keeps places safe."), false);
+                + "Start with /prune here for the chunks around you, or /prune scan for the whole world. Both are dry runs that change nothing. "
+                + "/prune protect keeps places safe, and /admin has buttons for all of it."), false);
         return 1;
     }
 
@@ -143,32 +155,52 @@ public final class PruneCommands {
         int x2 = Args.getInteger(ctx, "x2");
         int z2 = Args.getInteger(ctx, "z2");
         PruneScanner.Area area = new PruneScanner.Area(Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2), everything);
+        return startArea(ctx.getSource(), level, area, null);
+    }
+
+    /** /prune here: the chunks around the player, for admins without a map mod. */
+    private static int here(CommandContext<CommandSourceStack> ctx, int radius, boolean everything) throws CommandSyntaxException {
+        if (busy(ctx.getSource())) return 0;
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        int cx = player.blockPosition().getX() >> 4;
+        int cz = player.blockPosition().getZ() >> 4;
+        PruneScanner.Area area = new PruneScanner.Area(cx - radius, cz - radius, cx + radius, cz + radius, everything);
+        return startArea(ctx.getSource(), (ServerLevel) player.level(), area, radius);
+    }
+
+    private static int startArea(CommandSourceStack source, ServerLevel level, PruneScanner.Area area, Integer radius) {
+        boolean everything = area.everything();
         long chunks = (long) (area.maxX() - area.minX() + 1) * (area.maxZ() - area.minZ() + 1);
         if (chunks > MAX_AREA_CHUNKS) {
-            ctx.getSource().sendFailure(Messages.error("That area is %s chunks. Pick at most %s, or use /prune scan for the whole world.",
+            source.sendFailure(Messages.error("That area is %s chunks. Pick at most %s, or use /prune scan for the whole world.",
                     WorldPrune.count(chunks), WorldPrune.count(MAX_AREA_CHUNKS)));
             return 0;
         }
         try {
-            ScanTask.start(ctx.getSource(), level, area, null);
+            ScanTask.start(source, level, area, null);
         } catch (IllegalStateException e) {
-            ctx.getSource().sendFailure(Messages.error("%s", e.getMessage()));
+            source.sendFailure(Messages.error("%s", e.getMessage()));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Messages.info("Checking chunks %d, %d to %d, %d in %s%s. This is a dry run; nothing changes yet.",
-                area.minX(), area.minZ(), area.maxX(), area.maxZ(), WorldPrune.dimensionId(level),
-                everything ? ", every chunk however long it was visited" : ""), true);
+        String which = everything ? ", every chunk however long it was visited" : "";
+        if (radius != null) {
+            source.sendSuccess(() -> Messages.info("Checking the chunks within %d of you%s. This is a dry run; nothing changes yet.",
+                    radius, which), true);
+        } else {
+            source.sendSuccess(() -> Messages.info("Checking chunks %d, %d to %d, %d in %s%s. This is a dry run; nothing changes yet.",
+                    area.minX(), area.minZ(), area.maxX(), area.maxZ(), WorldPrune.dimensionId(level), which), true);
+        }
         return 1;
     }
 
     private static boolean expired(PrunePlan plan) {
-        return System.currentTimeMillis() - plan.createdAt() > Config.get().worldPrune.planMinutes * 60_000L;
+        return WorldPrune.expired(plan);
     }
 
     private static PrunePlan ownPlan(CommandSourceStack source) {
         PrunePlan plan = WorldPrune.plan(WorldPrune.owner(source));
         if (plan == null) {
-            source.sendFailure(Messages.error("You have no prune plan. Start one with /prune scan."));
+            source.sendFailure(Messages.error("You have no prune plan. Start one with /prune here or /prune scan."));
             return null;
         }
         if (expired(plan)) {
@@ -184,10 +216,36 @@ public final class PruneCommands {
         PrunePlan plan = ownPlan(ctx.getSource());
         if (plan == null) return 0;
         WorldPrune.showPlan(ctx.getSource(), plan);
+        ServerPlayer player = ctx.getSource().getPlayer();
+        if (player != null) PruneOutline.start(ctx.getSource(), plan);
         return 1;
     }
 
-    private static int confirm(CommandContext<CommandSourceStack> ctx) {
+    /** /prune outline: turns the red lines around the plan's chunks on or off. */
+    private static int outline(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        if (PruneOutline.hide(player.getUUID())) {
+            ctx.getSource().sendSuccess(() -> Messages.success("Outline off."), false);
+            return 1;
+        }
+        PrunePlan plan = ownPlan(ctx.getSource());
+        if (plan == null) return 0;
+        if (plan.chunks().length == 0) {
+            ctx.getSource().sendFailure(Messages.error("Your plan has no chunks to outline."));
+            return 0;
+        }
+        PruneOutline.show(player, plan);
+        if (PruneOutline.near(player, plan) == 0) {
+            ctx.getSource().sendSuccess(() -> Messages.info("Outline on for %d minutes, but none of the plan's chunks are within %d chunks of you. "
+                    + "Go closer to see the lines.", PruneOutline.SECONDS / 60, PruneOutline.NEAR_CHUNKS), false);
+        } else {
+            ctx.getSource().sendSuccess(() -> Messages.success("Red lines on the ground mark the chunks that would go, for %d minutes.",
+                    PruneOutline.SECONDS / 60), false);
+        }
+        return 1;
+    }
+
+    private static int confirm(CommandContext<CommandSourceStack> ctx, boolean anyway) {
         CommandSourceStack source = ctx.getSource();
         if (busy(source)) return 0;
         PrunePlan plan = ownPlan(source);
@@ -195,6 +253,20 @@ public final class PruneCommands {
         if (plan.chunks().length == 0) {
             WorldPrune.takePlan(plan.owner());
             source.sendFailure(Messages.error("Your plan has no chunks to remove."));
+            return 0;
+        }
+        int loaded = anyway ? 0 : WorldPrune.loadedNow(source.getServer(), plan);
+        if (loaded > 0) {
+            source.sendFailure(Messages.error("%s of the %s chunks %s loaded because a player is close by, so %s be skipped. "
+                    + "Move away (for example with /spawn) and confirm again, or remove the rest now.",
+                    WorldPrune.count(loaded), WorldPrune.count(plan.chunks().length), loaded == 1 ? "is" : "are",
+                    loaded == 1 ? "it would" : "they would"));
+            source.sendSystemMessage(Component.empty()
+                    .append(Messages.button("Confirm", "/prune confirm", ChatFormatting.GREEN))
+                    .append(Component.literal(" "))
+                    .append(Messages.button("Remove the rest", "/prune confirm anyway", ChatFormatting.GOLD))
+                    .append(Component.literal(" "))
+                    .append(Messages.button("Cancel", "/prune cancel", ChatFormatting.RED)));
             return 0;
         }
         WorldPrune.takePlan(plan.owner());
