@@ -166,6 +166,10 @@ final class CommandSelfTest {
         adminMenus(alice, bob);
         configAndPermissions(alice, bob, carol);
         lastingVanish(bob);
+
+        // The test players leave before the server ticks again. NeoForge expects every player it ticks
+        // to have joined through a real connection.
+        for (ServerPlayer player : List.of(alice, bob, carol)) server.getPlayerList().remove(player);
     }
 
     private void configAndPermissions(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {

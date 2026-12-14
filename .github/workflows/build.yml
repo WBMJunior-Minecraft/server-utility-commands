@@ -39,6 +39,15 @@ jobs:
             unzip -l "$jar" | grep -q "net/wbmjunior/serverutilitycommands/mixin/PermissionProviderCheckMixin.class"
             unzip -l "$jar" | grep -q "net/wbmjunior/serverutilitycommands/mixin/CommandsMixin.class"
             unzip -p "$jar" "$meta" | grep -q "serverutilitycommands.mixins.json"
+            unzip -l "$jar" | grep -q "net/wbmjunior/serverutilitycommands/prune/PruneCommands.class"
+            unzip -l "$jar" | grep -q "serverutilitycommands.xaero.mixins.json"
+            unzip -l "$jar" | grep -q "net/wbmjunior/serverutilitycommands/compat/xaero/mixin/GuiMapMixin.class"
+            unzip -p "$jar" "$meta" | grep -q "serverutilitycommands.xaero.mixins.json"
+            # Xaero's World Map is only compiled against, never bundled.
+            if unzip -l "$jar" | grep -q " xaero/"; then
+              echo "$jar bundles Xaero's classes"
+              exit 1
+            fi
             if unzip -p "$jar" "$meta" | grep -q '\${'; then
               echo "Unfilled placeholder in $meta"; exit 1
             fi

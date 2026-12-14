@@ -5,7 +5,11 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
 import net.wbmjunior.serverutilitycommands.util.JsonFiles;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -38,6 +42,27 @@ public final class PlayerDataStore {
     public static void save(UUID player) {
         PlayerData data = CACHE.get(player);
         if (data != null && directory != null) JsonFiles.write(file(player), data);
+    }
+
+    /** Every player with a saved file, whether or not they're online. */
+    public static List<UUID> knownPlayers() {
+        List<UUID> players = new ArrayList<>(CACHE.keySet());
+        if (directory == null || !Files.isDirectory(directory)) return players;
+        try (var files = Files.list(directory)) {
+            files.forEach(file -> {
+                String name = file.getFileName().toString();
+                if (!name.endsWith(".json")) return;
+                try {
+                    UUID id = UUID.fromString(name.substring(0, name.length() - 5));
+                    if (!players.contains(id)) players.add(id);
+                } catch (IllegalArgumentException ignored) {
+                    // Not a player's file.
+                }
+            });
+        } catch (IOException e) {
+            ServerUtilityCommands.LOG.warn("Couldn't list saved players", e);
+        }
+        return players;
     }
 
     private static Path file(UUID player) {

@@ -120,11 +120,54 @@ A game night might go like this:
 
 Requests expire after 60 seconds, or when either player leaves. Player data (homes, warnings, nickname, freeze, PvP, first and last seen) is saved in `world/serverutilitycommands/players/<uuid>.json`, and spawn, warps, mutes and groups in `world/serverutilitycommands/server.json`.
 
+## World Prune
+
+Worlds grow with land someone flew past once and never came back to. World Prune finds those chunks and removes them, so the save gets smaller and the land regenerates fresh (with any new terrain) the next time someone goes there. It needs level 4 by default (node `prune`).
+
+Nothing is removed without a preview, a confirmation and a backup:
+
+1. `/prune scan` looks through the saved world and shows what could go and why the rest stays. Nothing changes yet.
+2. `/prune confirm` (or the Confirm button) first copies every chunk it will remove into a backup in `world/serverutilitycommands/prune-backups/`, then removes them. Plans expire after 10 minutes.
+3. `/prune undo` puts the last removal back exactly as it was, even if someone has visited and regenerated those spots since. Chunks loaded at that moment are skipped and can be put back later.
+
+A chunk stays when any of these is true:
+
+- Players spent more than 2 minutes in it in total (the game's own inhabited time).
+- It holds a sign, or a chest or other container with items that aren't untouched loot.
+- It's within 8 chunks of the world spawn, the `/spawn` point, a warp, anyone's home or last location, an online player, or an area protected with `/prune protect`.
+- It's loaded right now.
+- It's right next to a kept chunk, so new land never cuts through a build or a structure.
+
+| Command | What it does |
+| --- | --- |
+| `/prune` or `/prune status` | Shows what World Prune is doing, and the commands |
+| `/prune scan [world] [maxVisitSeconds]` | Previews a removal across a whole world, with a visit limit other than the config's if you like |
+| `/prune area <world> <x1> <z1> <x2> <z2> [all]` | Previews a removal in a rectangle of chunk coordinates (block coordinates divided by 16). With `all`, every chunk in it can go, however long it was visited and whatever is built there; protected and loaded chunks still stay |
+| `/prune show` / `confirm` / `cancel` | Shows your plan again, carries it out, or drops it |
+| `/prune undo [backup]` | Puts a removal back, the latest one if no name is given |
+| `/prune backups` / `backups delete <backup>` | Lists the backups with their size, or deletes one to free the space |
+| `/prune protect add <name> [radius]` | Protects the chunks around where you stand (8 chunks by default) |
+| `/prune protect remove <name>` / `protect list` | Removes or lists protected areas |
+
+Only one scan, removal or undo runs at a time, and the server keeps playing while it does.
+
+### From the map, with Xaero's World Map
+
+If the client also has SUC and [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map), right-clicking the full-screen map adds World Prune entries:
+
+- **Prune: barely visited chunks near here:** previews a removal 16 chunks around the spot.
+- **Prune: this chunk:** previews removing just that chunk.
+- With a selection dragged on the map: **barely visited chunks in selection**, or **every chunk in selection**.
+
+Each one only runs `/prune area` and shows the preview in chat, so the usual Confirm step, backup and protections all apply, and players without the permission just get a "no permission" message. Players don't need SUC or the map mod to join; this is only an extra for admins who have both.
+
 ## Permissions
 
 Every command has a permission node, `serverutilitycommands.command.<name>`, like `serverutilitycommands.command.fly` or `serverutilitycommands.command.warp.manage`. With a permissions mod such as [LuckPerms](https://luckperms.net), give or take any node from any group. Without one, each node needs the op level set for it in the config file: 0 for everyone's commands, 2 (`/op`) for the operator commands, and 3 for `/suc reload` and unlimited homes.
 
 On Fabric, LuckPerms is read through fabric-permissions-api, which LuckPerms includes. On NeoForge, the nodes are registered with NeoForge's permission API.
+
+World Prune's node, `prune`, needs level 4 by default, the level of the server owner, because it deletes parts of the world.
 
 Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown` (skip the `/rtp` wait) and `home.unlimited` (ignore the home limit).
 
@@ -143,6 +186,11 @@ Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown
 | `vanish.lastsThroughLogout` | true | Whether vanished players come back vanished |
 | `messages.broadcastPrefix` | `[Broadcast] ` | The text before `/broadcast` messages |
 | `permissionLevels` | every node | The op level each node needs when no permissions mod decides |
+| `worldPrune.maxVisitSeconds` | 120 | How long players can have spent in a chunk, in total, for World Prune to still remove it |
+| `worldPrune.protectRadiusChunks` | 8 | How far around spawn, warps, homes and players chunks always stay |
+| `worldPrune.bufferChunks` | 1 | How many chunks next to every kept chunk also stay |
+| `worldPrune.keepChunksWithPlayerItems` | true | Keep chunks with signs or containers holding items |
+| `worldPrune.planMinutes` | 10 | How long a preview can be confirmed |
 | `disabledCommands` | none | Node names to switch off for everyone, like `"rtp"` or `"nick"` |
 
 ## Supported versions

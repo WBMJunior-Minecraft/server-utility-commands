@@ -30,6 +30,7 @@ public final class Config {
     public Nicknames nicknames = new Nicknames();
     public Vanish vanish = new Vanish();
     public Messages messages = new Messages();
+    public WorldPrune worldPrune = new WorldPrune();
     /** Node name, like "fly" or "warp.manage", to the op level needed when no permissions mod decides. */
     public Map<String, Integer> permissionLevels = new LinkedHashMap<>();
     /** Node names of commands that are switched off for everyone, like "rtp" or "nick". */
@@ -66,6 +67,19 @@ public final class Config {
 
     public static final class Messages {
         public String broadcastPrefix = "[Broadcast] ";
+    }
+
+    public static final class WorldPrune {
+        /** Chunks where players spent less than this many seconds in total can be pruned. */
+        public int maxVisitSeconds = 120;
+        /** Chunks this close to spawn, warps, homes, players' last known places and protected places are always kept. */
+        public int protectRadiusChunks = 8;
+        /** Extra chunks kept around every kept chunk, so the edge between old and new land stays clean. */
+        public int bufferChunks = 1;
+        /** Keep hardly visited chunks that have signs, or containers holding items that aren't untouched loot. */
+        public boolean keepChunksWithPlayerItems = true;
+        /** Minutes a /prune scan stays ready for /prune confirm. */
+        public int planMinutes = 10;
     }
 
     public static Config get() {
@@ -108,6 +122,11 @@ public final class Config {
         if (nicknames == null) nicknames = defaults.nicknames;
         if (vanish == null) vanish = defaults.vanish;
         if (messages == null) messages = defaults.messages;
+        if (worldPrune == null) worldPrune = defaults.worldPrune;
+        worldPrune.maxVisitSeconds = Math.max(0, worldPrune.maxVisitSeconds);
+        worldPrune.protectRadiusChunks = Math.max(0, Math.min(64, worldPrune.protectRadiusChunks));
+        worldPrune.bufferChunks = Math.max(0, Math.min(8, worldPrune.bufferChunks));
+        worldPrune.planMinutes = Math.max(1, Math.min(120, worldPrune.planMinutes));
         if (messages.broadcastPrefix == null) messages.broadcastPrefix = defaults.messages.broadcastPrefix;
         homes.max = Math.max(0, homes.max);
         teleportRequests.timeoutSeconds = Math.max(5, teleportRequests.timeoutSeconds);
