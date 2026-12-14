@@ -90,8 +90,8 @@ publishing {
     }
 }
 
-// Xaero's World Map, to compile SUC's optional map menu entries for World Prune against. It is never
-// bundled or required: SUC only touches it on a client where it is installed.
+// Map mods, to compile World Prune's optional map integrations against: Xaero's World Map, JourneyMap,
+// VoxelMap and BlueMap. None is ever bundled or required; SUC only touches one where it is installed.
 repositories {
     exclusiveContent {
         forRepository {
@@ -106,6 +106,31 @@ repositories {
     }
 }
 
+configurations {
+    // Whole mod jars whose API ships nested inside them (JourneyMap's API, BlueMap's vector maths).
+    mapModJars {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
 dependencies {
     compileOnly("maven.modrinth:xaeros-world-map:${xaero_worldmap_version}")
+    compileOnly("maven.modrinth:voxelmap-updated:${voxelmap_version}")
+    compileOnly("maven.modrinth:bluemap:${bluemap_version}")
+    mapModJars("maven.modrinth:journeymap:${journeymap_version}")
+    mapModJars("maven.modrinth:bluemap:${bluemap_version}")
+}
+
+def extractMapModApis = tasks.register('extractMapModApis', Sync) {
+    from(configurations.mapModJars.elements.map { jars -> jars.collect { zipTree(it.asFile) } }) {
+        include 'META-INF/jars/journeymap-api-*.jar', 'META-INF/jars/flow-math-*.jar'
+        eachFile { it.path = it.name }
+        includeEmptyDirs = false
+    }
+    into layout.buildDirectory.dir('map-mod-apis')
+}
+
+dependencies {
+    compileOnly(fileTree(layout.buildDirectory.dir('map-mod-apis')) { include '*.jar' }.builtBy(extractMapModApis))
 }

@@ -70,7 +70,10 @@ final class RemoveTask implements WorldPrune.Task {
     static String start(CommandSourceStack source, PrunePlan plan) {
         ServerLevel level = WorldPrune.level(source.getServer(), plan.dimension());
         if (level == null) return "The world " + plan.dimension() + " isn't loaded any more";
-        LongSet protectedNow = Protection.build(level, Config.get().worldPrune.protectRadiusChunks);
+        // The admin confirming has chosen these chunks, so where they stand doesn't protect anything.
+        // Chunks loaded around them are still skipped below.
+        LongSet protectedNow = Protection.build(level, Config.get().worldPrune.protectRadiusChunks,
+                source.getPlayer() != null ? source.getPlayer().getUUID() : null);
         LongArrayList chunks = new LongArrayList();
         for (long key : plan.chunks()) {
             if (!protectedNow.contains(key)) chunks.add(key);

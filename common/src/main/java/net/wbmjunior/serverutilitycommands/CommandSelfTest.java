@@ -5,6 +5,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.MinecraftServer;
@@ -37,6 +38,8 @@ import net.wbmjunior.serverutilitycommands.data.StoredLocation;
 import net.wbmjunior.serverutilitycommands.gui.Gui;
 import net.wbmjunior.serverutilitycommands.gui.GuiMenu;
 import net.wbmjunior.serverutilitycommands.gui.screen.AdminHome;
+import net.wbmjunior.serverutilitycommands.gui.screen.WorldPruneGui;
+import net.wbmjunior.serverutilitycommands.prune.WorldPrune;
 import net.wbmjunior.serverutilitycommands.gui.screen.GroupListGui;
 import net.wbmjunior.serverutilitycommands.gui.screen.GroupPanel;
 import net.wbmjunior.serverutilitycommands.gui.screen.MuteListGui;
@@ -634,6 +637,27 @@ final class CommandSelfTest {
         press(alice, GroupPanel.BACK);
         check("Back returns to the group list", gui(alice) instanceof GroupListGui);
         alice.closeContainer();
+
+        command(alice, "admin");
+        check("the dashboard shows World Prune to admins who can prune",
+                alice.containerMenu.slots.get(AdminHome.PRUNE).getItem().getHoverName().getString().equals("World Prune"));
+        press(alice, AdminHome.PRUNE);
+        check("the World Prune button opens its page", gui(alice) instanceof WorldPruneGui);
+        check("the page offers a dry run around you", alice.containerMenu.slots.get(WorldPruneGui.AROUND).getItem()
+                .getHoverName().getString().contains("around you"));
+        press(alice, WorldPruneGui.RADIUS);
+        check("the area button changes the size", alice.containerMenu.slots.get(WorldPruneGui.RADIUS).getItem()
+                .getHoverName().getString().contains("16 chunks"));
+        check("no Confirm button shows without a plan", alice.containerMenu.slots.get(WorldPruneGui.CONFIRM).getItem().isEmpty());
+        press(alice, WorldPruneGui.BACK);
+        check("Back returns to the dashboard", gui(alice) instanceof AdminHome);
+        alice.closeContainer();
+        command(alice, "prune outline");
+        check("/prune outline without a plan says how to start one", aliceSaw("Start one with /prune here"));
+        aliceChannel.outboundMessages().clear();
+        int drawn = WorldPrune.selfTestOutline(alice);
+        boolean particles = aliceChannel.outboundMessages().stream().anyMatch(m -> m instanceof ClientboundLevelParticlesPacket);
+        check("the outline draws red lines around the planned chunks", drawn == 4 * 3 * 17 && particles);
     }
 
     private static Gui gui(ServerPlayer player) {

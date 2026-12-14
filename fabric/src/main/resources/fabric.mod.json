@@ -19,11 +19,15 @@
     "entrypoints": {
         "main": [
             "net.wbmjunior.serverutilitycommands.fabric.ServerUtilityCommandsFabric"
+        ],
+        "journeymap": [
+            "net.wbmjunior.serverutilitycommands.compat.journeymap.PruneJourneyMapPlugin"
         ]
     },
     "mixins": [
         "${mod_id}.mixins.json",
-        "${mod_id}.xaero.mixins.json"
+        "${mod_id}.xaero.mixins.json",
+        "${mod_id}.voxelmap.mixins.json"
     ],
     "depends": {
         "fabricloader": ">=${fabric_loader_version}",

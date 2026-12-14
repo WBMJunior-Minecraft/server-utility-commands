@@ -1,5 +1,7 @@
 package net.wbmjunior.serverutilitycommands.prune;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -7,6 +9,7 @@ import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
 import net.wbmjunior.serverutilitycommands.config.Config;
 import net.wbmjunior.serverutilitycommands.util.Messages;
 
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
@@ -33,13 +36,17 @@ final class ScanTask implements WorldPrune.Task {
     static ScanTask start(CommandSourceStack source, ServerLevel level, PruneScanner.Area area, Integer maxSeconds) {
         Config.WorldPrune settings = Config.get().worldPrune;
         PruneStorage storage = PruneStorage.of(level);
+        // A whole-world scan skips chunks in use now. An area someone picked keeps them in the plan:
+        // they're removed only if nobody is near them when the plan is confirmed.
+        UUID planner = area != null && source.getPlayer() != null ? source.getPlayer().getUUID() : null;
+        LongSet keepLoaded = area != null ? new LongOpenHashSet(level.getForceLoadedChunks()) : WorldPrune.inUseSnapshot(storage);
         PruneScanner scanner = new PruneScanner(
                 WorldPrune.owner(source),
                 WorldPrune.dimensionId(level),
                 WorldPrune.dimensionFolder(level).resolve("region"),
                 storage.scanner(),
-                Protection.build(level, settings.protectRadiusChunks),
-                WorldPrune.inUseSnapshot(storage),
+                Protection.build(level, settings.protectRadiusChunks, planner),
+                keepLoaded,
                 area,
                 new PruneScanner.Settings(WorldPrune.maxInhabitedTicks(maxSeconds), settings.bufferChunks,
                         settings.keepChunksWithPlayerItems));
@@ -65,6 +72,8 @@ final class ScanTask implements WorldPrune.Task {
             ServerUtilityCommands.LOG.info("World Prune scan of {}: {} of {} chunks can go", plan.dimension(),
                     plan.chunks().length, plan.existing());
             WorldPrune.showPlan(source, plan);
+            PruneOutline.start(source, plan);
+            if (plan.chunks().length > 0) WorldPrune.announce(server, plan, source.getTextName());
         } catch (RuntimeException e) {
             Throwable cause = e instanceof CompletionException && e.getCause() != null ? e.getCause() : e;
             ServerUtilityCommands.LOG.error("World Prune scan failed", cause);

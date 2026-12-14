@@ -9,11 +9,13 @@ import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
 import net.wbmjunior.serverutilitycommands.data.ServerDataStore;
 import net.wbmjunior.serverutilitycommands.gui.Gui;
 import net.wbmjunior.serverutilitycommands.gui.Icon;
+import net.wbmjunior.serverutilitycommands.prune.WorldPrune;
 import net.wbmjunior.serverutilitycommands.util.Durations;
+import net.wbmjunior.serverutilitycommands.util.Perms;
 
 /** The /admin home screen: server health at a glance, and the way into every other screen. */
 public final class AdminHome extends Gui {
-    public static final int PLAYERS = 11, MUTES = 13, WARPS = 15, GROUPS = 22;
+    public static final int PLAYERS = 11, MUTES = 13, WARPS = 15, GROUPS = 21, PRUNE = 23;
     public static final int DAY = 28, NIGHT = 29, CLEAR = 31, RAIN = 32, THUNDER = 33, BROADCAST = 35, STATUS = 4, CLOSE = 40;
 
     public AdminHome(ServerPlayer viewer) {
@@ -60,6 +62,14 @@ public final class AdminHome extends Gui {
                 .line(groups == 0 ? "No saved groups yet" : groups + " saved groups")
                 .line("Bring, freeze, mute, game mode,").line("PvP and countdowns for many players").blank()
                 .hint("Click to open"), c -> show(new GroupListGui(viewer)));
+        if (Perms.has(viewer, Perms.PRUNE)) {
+            WorldPrune.PlanSummary plan = WorldPrune.planSummary(viewer);
+            set(PRUNE, Icon.of(Items.FILLED_MAP, "World Prune")
+                    .line(plan != null ? "Your plan is waiting: %s chunks".formatted(WorldPrune.count(plan.chunks()))
+                            : "Remove barely visited chunks")
+                    .line("Dry runs, backups and undo,").line("with no map mod needed").blank()
+                    .hint("Click to open"), c -> show(new WorldPruneGui(viewer)));
+        }
 
         set(DAY, Icon.of(Items.SUNFLOWER, "Set time to day"), c -> Screens.run(viewer, "time set day"));
         set(NIGHT, Icon.of(Items.COAL, "Set time to night"), c -> Screens.run(viewer, "time set night"));
