@@ -1,5 +1,7 @@
 package net.wbmjunior.serverutilitycommands;
 
+import net.minecraft.util.TimeSource;
+import net.minecraft.util.Util;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
@@ -362,6 +364,7 @@ final class CommandSelfTest {
                 && DisplayNames.tabName(carol).getString().startsWith("[AFK]"));
         command(carol, "afk");
         check("afk again clears it", !Afk.isAfk(carol));
+        idleAfk(carol);
 
         clearSeen();
         command(alice, "broadcast Restart in 5 minutes");
@@ -757,6 +760,58 @@ final class CommandSelfTest {
         return location != null
                 && player.level().dimension().identifier().toString().equals(location.dimension())
                 && player.distanceToSqr(location.x(), location.y(), location.z()) < 2.25;
+    }
+
+    /**
+     * Automatic AFK on a world opened from the game client, where the game's clock isn't System.nanoTime.
+     * Runs with the game's clock moved 10 hours behind, the way the client's clock differs from it.
+     */
+    private void idleAfk(ServerPlayer carol) {
+        // A dedicated server keeps the game's clock on System.nanoTime, which is put back afterwards.
+        check("the test server's clock is System.nanoTime", Math.abs(Util.getNanos() - System.nanoTime()) < 1_000_000_000L);
+        long[] shift = {-10L * 60 * 60 * 1_000_000_000L};
+        try {
+            setGameClock(() -> System.nanoTime() + shift[0]);
+            clearSeen();
+            for (int second = 0; second < 5; second++) {
+                carol.resetLastActionTime();
+                Afk.tick(server);
+            }
+            check("an active player isn't marked AFK on the client's clock",
+                    !Afk.isAfk(carol) && !aliceSaw("Carol is now AFK"));
+            shift[0] += Config.get().autoAfkMillis() * 1_000_000L + 1_000_000_000L;
+            for (int second = 0; second < 5; second++) Afk.tick(server);
+            check("an idle player is marked AFK once", Afk.isAfk(carol)
+                    && timesSaw("Alice", "Carol is now AFK") == 1 && !aliceSaw("Carol is no longer AFK"));
+            carol.resetLastActionTime();
+            Afk.tick(server);
+            Afk.tick(server);
+            check("acting again clears AFK once", !Afk.isAfk(carol)
+                    && timesSaw("Alice", "Carol is no longer AFK") == 1);
+        } finally {
+            setGameClock(System::nanoTime);
+        }
+    }
+
+    /** Swaps the game's clock. 26.1 has a public field where later versions have a setter. */
+    private static void setGameClock(TimeSource.NanoTimeSource source) {
+        try {
+            try {
+                Util.class.getMethod("setTimeSource", TimeSource.NanoTimeSource.class).invoke(null, source);
+            } catch (NoSuchMethodException e) {
+                Util.class.getField("timeSource").set(null, source);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("can't swap the game's clock", e);
+        }
+    }
+
+    private int timesSaw(String player, String text) {
+        int count = 0;
+        for (Object message : channels.get(player).outboundMessages()) {
+            if (message instanceof ClientboundSystemChatPacket chat && chat.content().getString().contains(text)) count++;
+        }
+        return count;
     }
 
     private boolean aliceSaw(String text) {

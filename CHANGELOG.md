@@ -12,6 +12,9 @@
 - `/prune confirm anyway` carries out a plan while some of its chunks are loaded, skipping those.
 - New config section `worldPrune` and permission node `prune` (level 4 by default).
 
+### Fixed
+- In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
+
 ## 1.0.0
 
 Rewritten for Minecraft 26.x, with Fabric and NeoForge builds from one codebase.
