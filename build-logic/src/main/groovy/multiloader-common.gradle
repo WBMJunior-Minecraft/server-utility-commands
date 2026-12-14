@@ -89,3 +89,23 @@ publishing {
         }
     }
 }
+
+// Xaero's World Map, to compile SUC's optional map menu entries for World Prune against. It is never
+// bundled or required: SUC only touches it on a client where it is installed.
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = uri('https://api.modrinth.com/maven')
+            }
+        }
+        filter {
+            includeGroup('maven.modrinth')
+        }
+    }
+}
+
+dependencies {
+    compileOnly("maven.modrinth:xaeros-world-map:${xaero_worldmap_version}")
+}

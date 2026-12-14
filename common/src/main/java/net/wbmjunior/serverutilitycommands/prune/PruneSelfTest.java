@@ -1,0 +1,219 @@
+package net.wbmjunior.serverutilitycommands.prune;
+
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
+import net.wbmjunior.serverutilitycommands.data.PruneArea;
+import net.wbmjunior.serverutilitycommands.data.ServerDataStore;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Used only by the build server's self-test. Generates an 8 by 8 patch of chunks far from spawn, marks
+ * a few as visited, holding a player's chest or protected, then runs a real scan, removal and undo on
+ * the patch and checks each step: the right chunks are picked, the removed one regenerates fresh, the
+ * backup holds it, and undo brings the original back.
+ */
+public final class PruneSelfTest {
+    private static final int SIZE = 8;
+    private static final int TIMEOUT_TICKS = 20 * 120;
+
+    private enum Step { WAIT_UNLOAD, WAIT_FLUSH, SCAN, REMOVE, CHECK_REMOVED, WAIT_UNLOAD_AGAIN, UNDO, CHECK_UNDONE, DONE }
+
+    private final MinecraftServer server;
+    private final ServerLevel level;
+    private final List<String> failures;
+    private final CommandSourceStack source;
+    private final PruneStorage storage;
+    private final int x0;
+    private final int z0;
+    private Step step = Step.WAIT_UNLOAD;
+    private CompletableFuture<?> waiting;
+    private int ticks;
+
+    private PruneSelfTest(MinecraftServer server, List<String> failures) {
+        this.server = server;
+        this.level = server.overworld();
+        this.failures = failures;
+        this.source = server.createCommandSourceStack();
+        this.storage = PruneStorage.of(level);
+        this.x0 = 1250;
+        this.z0 = 1250;
+    }
+
+    /** Builds the test patch. The test then moves forward with each call to tick. */
+    public static PruneSelfTest start(MinecraftServer server, List<String> failures) {
+        PruneSelfTest test = new PruneSelfTest(server, failures);
+        test.build();
+        return test;
+    }
+
+    private long key(int dx, int dz) {
+        return ChunkKeys.pack(x0 + dx, z0 + dz);
+    }
+
+    private BlockPos marker(int dx, int dz) {
+        return new BlockPos((x0 + dx) * 16 + 8, 250, (z0 + dz) * 16 + 8);
+    }
+
+    // A: barely visited, should go. B: visited a long time. C: a player's chest. P: protected.
+    private void build() {
+        for (int dx = 0; dx < SIZE; dx++) {
+            for (int dz = 0; dz < SIZE; dz++) level.getChunk(x0 + dx, z0 + dz);
+        }
+        level.setBlock(marker(2, 2), Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+        level.setBlock(marker(5, 2), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+        LevelChunk visited = level.getChunk(x0 + 5, z0 + 2);
+        visited.setInhabitedTime(20L * 60 * 60);
+        level.setBlock(marker(2, 5), Blocks.CHEST.defaultBlockState(), 3);
+        BlockEntity chest = level.getBlockEntity(marker(2, 5));
+        if (chest instanceof Container container) {
+            container.setItem(0, new ItemStack(Items.DIAMOND));
+            chest.setChanged();
+        } else {
+            failures.add("prune: test chest wasn't placed");
+        }
+        BlockPos protectedPos = marker(5, 5);
+        ServerDataStore.get().pruneAreas().put("selftest", new PruneArea("minecraft:overworld", protectedPos.getX(), protectedPos.getZ(), 0));
+    }
+
+    /** Moves the test forward. Returns true once it's finished, passed or not. */
+    public boolean tick() {
+        ticks++;
+        if (ticks > TIMEOUT_TICKS) {
+            failures.add("prune: timed out at step " + step);
+            return finish();
+        }
+        try {
+            return switch (step) {
+                case WAIT_UNLOAD -> {
+                    if (patchInUse()) yield false;
+                    waiting = storage.flush();
+                    next(Step.WAIT_FLUSH);
+                    yield false;
+                }
+                case WAIT_FLUSH -> {
+                    if (!waiting.isDone()) yield false;
+                    ScanTask.start(source, level, new PruneScanner.Area(x0, z0, x0 + SIZE - 1, z0 + SIZE - 1, false), null);
+                    next(Step.SCAN);
+                    yield false;
+                }
+                case SCAN -> {
+                    if (WorldPrune.running() != null) yield false;
+                    PrunePlan plan = WorldPrune.plan("server");
+                    if (plan == null) {
+                        failures.add("prune: the scan made no plan");
+                        yield finish();
+                    }
+                    check("scan picks the barely visited chunk", contains(plan, key(2, 2)));
+                    check("scan keeps the long-visited chunk", !contains(plan, key(5, 2)) && plan.keptVisited() > 0);
+                    check("scan keeps the chunk with a player's chest", !contains(plan, key(2, 5)) && plan.keptItems() > 0);
+                    check("scan keeps the protected chunk", !contains(plan, key(5, 5)) && plan.keptProtected() > 0);
+                    check("scan keeps a buffer around kept chunks", !contains(plan, key(4, 2)) && plan.keptBuffer() > 0);
+                    if (!failures.isEmpty()) yield finish();
+                    WorldPrune.takePlan("server");
+                    String problem = RemoveTask.start(source, plan);
+                    if (problem != null) {
+                        failures.add("prune: confirm refused: " + problem);
+                        yield finish();
+                    }
+                    next(Step.REMOVE);
+                    yield false;
+                }
+                case REMOVE -> {
+                    if (WorldPrune.running() != null) yield false;
+                    PruneBackups.Manifest manifest = newest();
+                    check("removal finishes with a backup", manifest != null && "done".equals(manifest.state) && manifest.files > 0);
+                    check("the backup lists the removed chunk", manifest != null && java.util.Arrays.stream(manifest.removed).anyMatch(k -> k == key(2, 2)));
+                    waiting = storage.read(key(2, 2));
+                    next(Step.CHECK_REMOVED);
+                    yield false;
+                }
+                case CHECK_REMOVED -> {
+                    if (!waiting.isDone()) yield false;
+                    ChunkBackup after = (ChunkBackup) waiting.join();
+                    check("the removed chunk is gone from the save", after.region() == null && after.entities() == null);
+                    // Visiting it generates it fresh, without the marker block.
+                    level.getChunk(x0 + 2, z0 + 2);
+                    check("the removed chunk regenerates fresh", !level.getBlockState(marker(2, 2)).is(Blocks.DIAMOND_BLOCK));
+                    check("kept chunks are untouched", level.getBlockState(marker(5, 2)).is(Blocks.GOLD_BLOCK));
+                    if (!failures.isEmpty()) yield finish();
+                    next(Step.WAIT_UNLOAD_AGAIN);
+                    yield false;
+                }
+                case WAIT_UNLOAD_AGAIN -> {
+                    if (patchInUse()) yield false;
+                    String problem = UndoTask.start(source, newest());
+                    if (problem != null) {
+                        failures.add("prune: undo refused: " + problem);
+                        yield finish();
+                    }
+                    next(Step.UNDO);
+                    yield false;
+                }
+                case UNDO -> {
+                    if (WorldPrune.running() != null) yield false;
+                    PruneBackups.Manifest manifest = newest();
+                    check("undo marks the backup as put back", manifest != null && "undone".equals(manifest.state) && manifest.restored > 0);
+                    next(Step.CHECK_UNDONE);
+                    yield false;
+                }
+                case CHECK_UNDONE -> {
+                    level.getChunk(x0 + 2, z0 + 2);
+                    check("undo brings the original chunk back", level.getBlockState(marker(2, 2)).is(Blocks.DIAMOND_BLOCK));
+                    yield finish();
+                }
+                case DONE -> true;
+            };
+        } catch (RuntimeException e) {
+            ServerUtilityCommands.LOG.error("World Prune self-test error", e);
+            failures.add("prune: " + e);
+            return finish();
+        }
+    }
+
+    private void next(Step next) {
+        step = next;
+    }
+
+    private boolean patchInUse() {
+        for (int dx = -1; dx <= SIZE; dx++) {
+            for (int dz = -1; dz <= SIZE; dz++) {
+                if (storage.inUse(key(dx, dz))) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean contains(PrunePlan plan, long key) {
+        for (long chunk : plan.chunks()) {
+            if (chunk == key) return true;
+        }
+        return false;
+    }
+
+    private PruneBackups.Manifest newest() {
+        List<PruneBackups.Manifest> manifests = PruneBackups.list(server);
+        return manifests.isEmpty() ? null : manifests.getFirst();
+    }
+
+    private void check(String what, boolean ok) {
+        ServerUtilityCommands.LOG.info("SUC SELFTEST {} {}", ok ? "ok  " : "FAIL", what);
+        if (!ok) failures.add("prune: " + what);
+    }
+
+    private boolean finish() {
+        ServerDataStore.get().pruneAreas().remove("selftest");
+        step = Step.DONE;
+        return true;
+    }
+}

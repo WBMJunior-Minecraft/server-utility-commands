@@ -77,6 +77,7 @@ public final class Perms {
     public static final Node PVP = node("pvp", 2, "/pvp, to turn fighting other players on or off for players");
     public static final Node ANNOUNCE = node("announce", 2, "/notify, /announce and /countdown");
     public static final Node EACH = node("each", 2, "/each, which runs a command once for every player in a list");
+    public static final Node PRUNE = node("prune", 4, "/prune, World Prune: remove barely visited chunks, with a backup and undo");
     public static final Node RELOAD = node("reload", 3, "/suc reload, which rereads the config file");
     // Abilities that aren't commands
     public static final Node SEE_VANISHED = node("vanish.see", 2, "See vanished players");

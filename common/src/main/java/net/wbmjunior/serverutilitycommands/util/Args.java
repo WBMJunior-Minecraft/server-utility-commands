@@ -1,6 +1,7 @@
 package net.wbmjunior.serverutilitycommands.util;
 
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 
@@ -24,6 +25,23 @@ public final class Args {
     public static synchronized ArgumentType<String> greedy() {
         if (greedy == null) greedy = create("greedyString", StringArgumentType.greedyString());
         return greedy;
+    }
+
+    /** A whole number from min to max. */
+    @SuppressWarnings("unchecked")
+    public static ArgumentType<Integer> integer(int min, int max) {
+        try {
+            Class<?> wrapper = Class.forName("net.minecraft.commands.arguments.IntegerArgument");
+            return (ArgumentType<Integer>) wrapper.getMethod("integer", int.class, int.class).invoke(null, min, max);
+        } catch (ClassNotFoundException e) {
+            return IntegerArgumentType.integer(min, max);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Couldn't create a number argument", e);
+        }
+    }
+
+    public static int getInteger(CommandContext<?> ctx, String name) {
+        return ctx.getArgument(name, Integer.class);
     }
 
     @SuppressWarnings("unchecked")

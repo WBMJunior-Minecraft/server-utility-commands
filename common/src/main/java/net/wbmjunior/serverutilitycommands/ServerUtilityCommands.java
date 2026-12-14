@@ -28,6 +28,8 @@ import net.wbmjunior.serverutilitycommands.moderation.Freeze;
 import net.wbmjunior.serverutilitycommands.moderation.Mutes;
 import net.wbmjunior.serverutilitycommands.moderation.Vanish;
 import net.wbmjunior.serverutilitycommands.player.Afk;
+import net.wbmjunior.serverutilitycommands.prune.PruneCommands;
+import net.wbmjunior.serverutilitycommands.prune.WorldPrune;
 import net.wbmjunior.serverutilitycommands.player.DisplayNames;
 import net.wbmjunior.serverutilitycommands.data.StoredLocation;
 import net.wbmjunior.serverutilitycommands.teleport.TpaRequests;
@@ -79,6 +81,7 @@ public final class ServerUtilityCommands {
         GroupCommands.register(dispatcher);
         GroupActionCommands.register(dispatcher);
         AdminCommand.register(dispatcher);
+        PruneCommands.register(dispatcher);
         SucCommand.register(dispatcher);
     }
 
@@ -96,6 +99,7 @@ public final class ServerUtilityCommands {
         Afk.clear();
         Announcements.clear();
         PlayerCommands.clear();
+        WorldPrune.stop();
         PlayerDataStore.close();
         ServerDataStore.close();
     }
@@ -129,6 +133,8 @@ public final class ServerUtilityCommands {
         TpaRequests.tick(server);
         Freeze.tick(server);
         Announcements.tick(server);
+        WorldPrune.tick(server);
+        if (SelfTest.enabled()) SelfTest.tick(server);
         if (++ticks % 20 == 0) {
             Afk.tick(server);
             // Keep open /admin menus current, like health and the server's tick speed.

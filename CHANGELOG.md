@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- World Prune (`/prune`): removes chunks players barely visited, so the save shrinks and the land regenerates fresh. Every removal is previewed first, needs a confirmation, and is backed up so `/prune undo` can put it back. Chunks near spawn, warps, homes, players and protected areas stay, along with chunks people spent time in or left signs or items in.
+- Protected areas for World Prune: `/prune protect add`, `remove` and `list`.
+- With Xaero's World Map on the client, World Prune entries in the map's right-click menu preview a removal for a spot or a dragged selection.
+- New config section `worldPrune` and permission node `prune` (level 4 by default).
+
 ## 1.0.0
 
 Rewritten for Minecraft 26.x, with Fabric and NeoForge builds from one codebase.

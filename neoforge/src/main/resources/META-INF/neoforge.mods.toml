@@ -18,6 +18,10 @@ displayTest = "IGNORE_ALL_VERSION"
 [[mixins]]
 config = "${mod_id}.mixins.json"
 
+# Only does anything on a client that also has Xaero's World Map.
+[[mixins]]
+config = "${mod_id}.xaero.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
