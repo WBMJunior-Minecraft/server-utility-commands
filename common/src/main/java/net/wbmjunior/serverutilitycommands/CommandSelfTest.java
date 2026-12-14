@@ -758,13 +758,12 @@ final class CommandSelfTest {
             shift[0] += Config.get().autoAfkMillis() * 1_000_000L + 1_000_000_000L;
             for (int second = 0; second < 5; second++) Afk.tick(server);
             check("an idle player is marked AFK once", Afk.isAfk(carol)
-                    && aliceSaw("Carol is now AFK") && !sawTwice("Alice", "Carol is now AFK")
-                    && !aliceSaw("Carol is no longer AFK"));
+                    && timesSaw("Alice", "Carol is now AFK") == 1 && !aliceSaw("Carol is no longer AFK"));
             carol.resetLastActionTime();
             Afk.tick(server);
             Afk.tick(server);
             check("acting again clears AFK once", !Afk.isAfk(carol)
-                    && aliceSaw("Carol is no longer AFK") && !sawTwice("Alice", "Carol is no longer AFK"));
+                    && timesSaw("Alice", "Carol is no longer AFK") == 1);
         } finally {
             setGameClock(System::nanoTime);
         }
@@ -783,12 +782,12 @@ final class CommandSelfTest {
         }
     }
 
-    private boolean sawTwice(String player, String text) {
+    private int timesSaw(String player, String text) {
         int count = 0;
         for (Object message : channels.get(player).outboundMessages()) {
             if (message instanceof ClientboundSystemChatPacket chat && chat.content().getString().contains(text)) count++;
         }
-        return count > 1;
+        return count;
     }
 
     private boolean aliceSaw(String text) {
