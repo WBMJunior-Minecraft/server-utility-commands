@@ -31,6 +31,11 @@ public final class Perms {
     public interface Bridge {
         /** The permissions mod's answer, or {@code fallback} when it has no setting for this node. */
         boolean check(ServerPlayer player, Node node, boolean fallback);
+
+        /** True when no permissions mod is answering, so every answer is just the op level from the config. */
+        default boolean levelsOnly() {
+            return false;
+        }
     }
 
     private static final List<Node> NODES = new ArrayList<>();
@@ -78,11 +83,14 @@ public final class Perms {
     public static final Node ANNOUNCE = node("announce", 2, "/notify, /announce and /countdown");
     public static final Node EACH = node("each", 2, "/each, which runs a command once for every player in a list");
     public static final Node PRUNE = node("prune", 4, "/prune, World Prune: remove barely visited chunks, with a backup and undo");
+    public static final Node RESTART = node("restart", 4, "/restart, to restart the server with a countdown or cancel a restart");
+    public static final Node MAINTENANCE = node("maintenance", 3, "/maintenance, to let only staff join for a while");
     public static final Node RELOAD = node("reload", 3, "/suc reload, which rereads the config file");
     // Abilities that aren't commands
     public static final Node SEE_VANISHED = node("vanish.see", 2, "See vanished players");
     public static final Node RTP_NO_COOLDOWN = node("rtp.nocooldown", 2, "Use /rtp without waiting");
     public static final Node HOMES_UNLIMITED = node("home.unlimited", 3, "Set more homes than the config's limit");
+    public static final Node MAINTENANCE_JOIN = node("maintenance.join", 2, "Join while maintenance mode is on");
 
     private static final Permission GAMEMASTER = new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS);
 

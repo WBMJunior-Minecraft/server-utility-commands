@@ -3,7 +3,7 @@ package net.wbmjunior.serverutilitycommands.data;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Server-wide data: the /spawn point, warps, mutes, player groups and World Prune's protected places. Saved in world/serverutilitycommands/server.json. */
+/** Server-wide data: the /spawn point, warps, mutes, player groups and World Prune's protected places and maintenance mode. Saved in world/serverutilitycommands/server.json. */
 public final class ServerData {
     private StoredLocation spawn;
     private TreeMap<String, StoredLocation> warps = new TreeMap<>();
@@ -13,6 +13,7 @@ public final class ServerData {
     private TreeMap<String, Group> groups = new TreeMap<>();
     /** Places World Prune always keeps, keyed by name, always lower case. */
     private TreeMap<String, PruneArea> pruneAreas = new TreeMap<>();
+    private MaintenanceState maintenance = new MaintenanceState();
 
     public StoredLocation spawn() {
         return spawn;
@@ -35,6 +36,11 @@ public final class ServerData {
     public Map<String, PruneArea> pruneAreas() {
         if (pruneAreas == null) pruneAreas = new TreeMap<>();
         return pruneAreas;
+    }
+
+    public MaintenanceState maintenance() {
+        if (maintenance == null) maintenance = new MaintenanceState();
+        return maintenance;
     }
 
     public Map<String, Group> groups() {
