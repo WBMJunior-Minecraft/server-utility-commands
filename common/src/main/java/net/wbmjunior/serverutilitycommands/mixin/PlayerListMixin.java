@@ -13,7 +13,12 @@ import net.wbmjunior.serverutilitycommands.moderation.Vanish;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.PlayerList;
+import net.wbmjunior.serverutilitycommands.server.Maintenance;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import java.net.SocketAddress;
 import net.wbmjunior.serverutilitycommands.moderation.Mutes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,10 +28,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Stops muted players' chat messages, and their /me and /say, from reaching anyone. Also lets a player who
  * logged out vanished come back in vanished, with no join message and no tab list entry for those who
- * can't see vanished players.
+ * can't see vanished players. Maintenance mode's login check is here too.
  */
 @Mixin(PlayerList.class)
 public abstract class PlayerListMixin {
+    @Shadow
+    public abstract net.minecraft.server.MinecraftServer getServer();
+
+    /** Maintenance mode turns away players who aren't staff or on its allow list, after the game's own checks. */
+    @Inject(method = "canPlayerLogin", at = @At("RETURN"), cancellable = true)
+    private void serverutilitycommands$maintenance(SocketAddress address, NameAndId profile, CallbackInfoReturnable<Component> cir) {
+        if (cir.getReturnValue() != null) return;
+        Component refused = Maintenance.checkLogin(getServer(), profile);
+        if (refused != null) cir.setReturnValue(refused);
+    }
+
     @Inject(method = "broadcastChatMessage(Lnet/minecraft/network/chat/PlayerChatMessage;Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/chat/ChatType$Bound;)V",
             at = @At("HEAD"), cancellable = true)
     private void serverutilitycommands$muteChat(PlayerChatMessage message, ServerPlayer sender, ChatType.Bound type, CallbackInfo ci) {
@@ -42,25 +58,32 @@ public abstract class PlayerListMixin {
 
     @Inject(method = "placeNewPlayer", at = @At("HEAD"))
     private void serverutilitycommands$restoreVanish(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo ci) {
+        Maintenance.beforeJoin(player);
         Vanish.beforeJoin(player);
     }
 
     @Inject(method = "placeNewPlayer", at = @At("TAIL"))
     private void serverutilitycommands$afterJoin(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo ci) {
         Vanish.onJoin(player);
+        Maintenance.afterJoin(player);
     }
 
     @WrapWithCondition(method = "placeNewPlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/players/PlayerList;broadcastSystemMessage(Lnet/minecraft/network/chat/Component;Z)V"))
     private boolean serverutilitycommands$hideJoinMessage(PlayerList playerList, Component message, boolean overlay,
                                                          @Local(argsOnly = true) ServerPlayer player) {
-        return !Vanish.isVanished(player);
+        return !Vanish.isVanished(player) && !Maintenance.isTurnedAway(player);
     }
 
     @WrapOperation(method = "placeNewPlayer", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/players/PlayerList;broadcastAll(Lnet/minecraft/network/protocol/Packet;)V"))
     private void serverutilitycommands$hideJoinTabEntry(PlayerList playerList, Packet<?> packet, Operation<Void> original,
                                                        @Local(argsOnly = true) ServerPlayer player) {
+        if (Maintenance.isTurnedAway(player)) {
+            // Sent home in a moment, so nobody else needs to see them in the tab list.
+            player.connection.send(packet);
+            return;
+        }
         if (!Vanish.isVanished(player)) {
             original.call(playerList, packet);
             return;

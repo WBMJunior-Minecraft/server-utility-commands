@@ -31,6 +31,8 @@ public final class Config {
     public Vanish vanish = new Vanish();
     public Messages messages = new Messages();
     public WorldPrune worldPrune = new WorldPrune();
+    public Restarts restarts = new Restarts();
+    public Maintenance maintenance = new Maintenance();
     /** Node name, like "fly" or "warp.manage", to the op level needed when no permissions mod decides. */
     public Map<String, Integer> permissionLevels = new LinkedHashMap<>();
     /** Node names of commands that are switched off for everyone, like "rtp" or "nick". */
@@ -82,6 +84,26 @@ public final class Config {
         public int planMinutes = 10;
     }
 
+    public static final class Restarts {
+        /** Times of day to restart, like "04:00" or "16:30". Empty for none. */
+        public List<String> dailyAt = new ArrayList<>();
+        /** Time zone for dailyAt, like "America/Chicago". Empty for the server computer's own clock. */
+        public String timeZone = "";
+        /** Restart once the server has been up this many hours. 0 for never. */
+        public int everyHours = 0;
+        /** Minutes before a restart when players are warned in chat. The last 10 seconds also count down on screen. */
+        public List<Integer> warnMinutes = new ArrayList<>(List.of(15, 5, 1));
+        /** What players see when they're disconnected for the restart. */
+        public String kickMessage = "The server is restarting. Come back in a minute!";
+    }
+
+    public static final class Maintenance {
+        /** What players see when they can't join, if /maintenance on was given no reason. */
+        public String defaultReason = "The server is down for maintenance. Please check back soon!";
+        /** The line in players' server list while maintenance is on. */
+        public String serverListMessage = "Down for maintenance";
+    }
+
     public static Config get() {
         return current;
     }
@@ -123,6 +145,25 @@ public final class Config {
         if (vanish == null) vanish = defaults.vanish;
         if (messages == null) messages = defaults.messages;
         if (worldPrune == null) worldPrune = defaults.worldPrune;
+        if (restarts == null) restarts = defaults.restarts;
+        if (maintenance == null) maintenance = defaults.maintenance;
+        List<String> problems = new ArrayList<>();
+        if (restarts.dailyAt == null) restarts.dailyAt = new ArrayList<>();
+        restarts.dailyAt.removeIf(time -> {
+            if (time != null && TimeOfDay.parse(time) != null) return false;
+            problems.add("restarts.dailyAt has \"" + time + "\", which isn't a time like 04:00");
+            return true;
+        });
+        if (restarts.timeZone == null) restarts.timeZone = "";
+        if (!restarts.timeZone.isBlank() && TimeOfDay.zone(restarts.timeZone) == null) {
+            problems.add("restarts.timeZone \"" + restarts.timeZone + "\" isn't a time zone, so the server's own clock is used");
+        }
+        restarts.everyHours = Math.max(0, Math.min(24 * 30, restarts.everyHours));
+        if (restarts.warnMinutes == null) restarts.warnMinutes = new ArrayList<>(defaults.restarts.warnMinutes);
+        restarts.warnMinutes.removeIf(m -> m == null || m <= 0 || m > 24 * 60);
+        if (restarts.kickMessage == null || restarts.kickMessage.isBlank()) restarts.kickMessage = defaults.restarts.kickMessage;
+        if (maintenance.defaultReason == null || maintenance.defaultReason.isBlank()) maintenance.defaultReason = defaults.maintenance.defaultReason;
+        if (maintenance.serverListMessage == null) maintenance.serverListMessage = defaults.maintenance.serverListMessage;
         worldPrune.maxVisitSeconds = Math.max(0, worldPrune.maxVisitSeconds);
         worldPrune.protectRadiusChunks = Math.max(0, Math.min(64, worldPrune.protectRadiusChunks));
         worldPrune.bufferChunks = Math.max(0, Math.min(8, worldPrune.bufferChunks));
@@ -151,8 +192,9 @@ public final class Config {
         for (String name : disabledCommands) {
             if (!name.isEmpty() && !ordered.containsKey(name)) unknown.add(name);
         }
-        if (unknown.isEmpty()) return null;
-        String problem = "Unknown command names in " + FILE_NAME + ": " + String.join(", ", unknown);
+        if (!unknown.isEmpty()) problems.add("Unknown command names in " + FILE_NAME + ": " + String.join(", ", unknown));
+        if (problems.isEmpty()) return null;
+        String problem = String.join(". ", problems);
         ServerUtilityCommands.LOG.warn(problem);
         return problem;
     }

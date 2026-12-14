@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.players.PlayerList;
 import net.wbmjunior.serverutilitycommands.moderation.Vanish;
+import net.wbmjunior.serverutilitycommands.server.Maintenance;
 import net.wbmjunior.serverutilitycommands.util.Perms;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -29,12 +30,13 @@ public abstract class ServerGamePacketListenerImplMixin {
     @WrapWithCondition(method = "removePlayerFromWorld", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/players/PlayerList;broadcastSystemMessage(Lnet/minecraft/network/chat/Component;Z)V"))
     private boolean serverutilitycommands$hideLeaveMessage(PlayerList playerList, Component message, boolean overlay) {
-        return !Vanish.isVanished(player);
+        return !Vanish.isVanished(player) && !Maintenance.isTurnedAway(player);
     }
 
     @Inject(method = "removePlayerFromWorld", at = @At("TAIL"))
     private void serverutilitycommands$endVanish(CallbackInfo ci) {
         Vanish.forget(player);
+        Maintenance.forget(player);
     }
 
     // parseCommand returns ParseResults before 26.4 and ParseBox.Result from 26.4, so it can't be wrapped

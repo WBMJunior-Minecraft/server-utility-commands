@@ -4,6 +4,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.server.permission.PermissionAPI;
 import net.neoforged.neoforge.server.permission.events.PermissionGatherEvent;
+import net.neoforged.neoforge.server.permission.handler.DefaultPermissionHandler;
 import net.neoforged.neoforge.server.permission.nodes.PermissionNode;
 import net.neoforged.neoforge.server.permission.nodes.PermissionTypes;
 import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
@@ -39,5 +40,14 @@ final class NeoForgePermissions implements Perms.Bridge {
         if (permission == null) return fallback;
         Boolean allowed = PermissionAPI.getPermission(player, permission);
         return allowed == null ? fallback : allowed;
+    }
+
+    @Override
+    public boolean levelsOnly() {
+        try {
+            return DefaultPermissionHandler.IDENTIFIER.equals(PermissionAPI.getActivePermissionHandler());
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
     }
 }

@@ -10,12 +10,14 @@ import net.wbmjunior.serverutilitycommands.data.ServerDataStore;
 import net.wbmjunior.serverutilitycommands.gui.Gui;
 import net.wbmjunior.serverutilitycommands.gui.Icon;
 import net.wbmjunior.serverutilitycommands.prune.WorldPrune;
+import net.wbmjunior.serverutilitycommands.server.Maintenance;
+import net.wbmjunior.serverutilitycommands.server.Restarts;
 import net.wbmjunior.serverutilitycommands.util.Durations;
 import net.wbmjunior.serverutilitycommands.util.Perms;
 
 /** The /admin home screen: server health at a glance, and the way into every other screen. */
 public final class AdminHome extends Gui {
-    public static final int PLAYERS = 11, MUTES = 13, WARPS = 15, GROUPS = 21, PRUNE = 23;
+    public static final int PLAYERS = 11, MUTES = 13, WARPS = 15, GROUPS = 20, PRUNE = 22, SERVER = 24;
     public static final int DAY = 28, NIGHT = 29, CLEAR = 31, RAIN = 32, THUNDER = 33, BROADCAST = 35, STATUS = 4, CLOSE = 40;
 
     public AdminHome(ServerPlayer viewer) {
@@ -69,6 +71,14 @@ public final class AdminHome extends Gui {
                             : "Remove barely visited chunks")
                     .line("Dry runs, backups and undo,").line("with no map mod needed").blank()
                     .hint("Click to open"), c -> show(new WorldPruneGui(viewer)));
+        }
+        if (Perms.has(viewer, Perms.RESTART) || Perms.has(viewer, Perms.MAINTENANCE)) {
+            Restarts.Next next = Restarts.next();
+            set(SERVER, Icon.of(Items.REPEATER, "Restarts and maintenance")
+                    .line(next == null ? "No restart is coming" : next.describe())
+                    .line(Maintenance.isOn() ? "Maintenance mode is on" : "Maintenance mode is off",
+                            Maintenance.isOn() ? ChatFormatting.RED : ChatFormatting.GRAY).blank()
+                    .hint("Click to open"), c -> show(new ServerControlGui(viewer)));
         }
 
         set(DAY, Icon.of(Items.SUNFLOWER, "Set time to day"), c -> Screens.run(viewer, "time set day"));
