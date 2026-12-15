@@ -116,9 +116,10 @@ A game night might go like this:
 - **Muted players:** everyone muted, online or not; click to unmute.
 - **Warps:** click to teleport; shift-click to delete.
 - **Groups and events:** everyone, the non-operators and each saved group. A group's panel brings them to you, sends them to spawn, freezes or unfreezes, heals, feeds, mutes (left click 10 minutes, right click 1 hour) or unmutes, switches game mode, turns PvP or flight on or off, starts a countdown, and starts an announcement, message or `/each` in chat. A Split button shuffles the non-operators into two teams (right click for four).
+- **Restarts and maintenance:** restart in 1, 5 or 15 minutes or at a time you type, cancel a restart, turn maintenance on or off with the default or your own message, and manage its allow list.
 - **World:** day, night, clear weather, rain and thunder, and a broadcast button.
 
-Requests expire after 60 seconds, or when either player leaves. Player data (homes, warnings, nickname, freeze, PvP, first and last seen) is saved in `world/serverutilitycommands/players/<uuid>.json`, and spawn, warps, mutes and groups in `world/serverutilitycommands/server.json`.
+Requests expire after 60 seconds, or when either player leaves. Player data (homes, warnings, nickname, freeze, PvP, first and last seen) is saved in `world/serverutilitycommands/players/<uuid>.json`, and spawn, warps, mutes, groups and maintenance mode in `world/serverutilitycommands/server.json`.
 
 ## World Prune
 
@@ -170,6 +171,30 @@ Each one only runs `/prune area` and shows the preview in chat, so the usual Con
 
 If the server runs [BlueMap](https://modrinth.com/plugin/bluemap), every plan is also drawn in red on its web map, so you can look it over from a browser before confirming. It's taken off again once the plan is confirmed, cancelled or runs out.
 
+## Restarts and maintenance
+
+| Command | What it does |
+| --- | --- |
+| `/restart` | Shows when the next restart is, with a Cancel button |
+| `/restart in <wait>` | Restarts after a wait like `30s`, `10m` or `1h`, warning everyone along the way |
+| `/restart now` | Restarts after a 10-second countdown |
+| `/restart cancel` | Calls off a restart you started, or skips the next scheduled one. Players who were warned are told |
+| `/maintenance` | Shows whether maintenance mode is on, why, and since when |
+| `/maintenance on [message]` | Lets only staff and the allow list join. Everyone else online is sent home with the message, and the server list shows "Down for maintenance" |
+| `/maintenance off` | Lets everyone join again and puts the server list message back |
+| `/maintenance allow <player>` / `disallow <player>` | Lets a builder or tester who isn't staff in during maintenance, or takes them off the list |
+| `/maintenance allowed` | Lists the allow list |
+
+Restarts can also run on their own: set times of day in `restarts.dailyAt`, or a number of hours up in `restarts.everyHours`. Players get a chat warning 15, 5 and 1 minutes before (with a title at 1 minute), and a countdown on screen for the last 10 seconds. If World Prune is busy at that moment, the restart waits up to 10 minutes for it to finish.
+
+A restart saves the world and stops the server cleanly. Bringing it back up is the job of whatever starts it: most hosting panels restart a stopped server by themselves, and on your own machine a start script that loops does the same, for example:
+
+```sh
+while true; do java -jar server.jar nogui; sleep 5; done
+```
+
+Maintenance mode lasts through restarts. Staff means anyone with the `maintenance.join` node, operators by default. The `/admin` menu has a Restarts and maintenance page with buttons for all of this.
+
 ## Permissions
 
 Every command has a permission node, `serverutilitycommands.command.<name>`, like `serverutilitycommands.command.fly` or `serverutilitycommands.command.warp.manage`. With a permissions mod such as [LuckPerms](https://luckperms.net), give or take any node from any group. Without one, each node needs the op level set for it in the config file: 0 for everyone's commands, 2 (`/op`) for the operator commands, and 3 for `/suc reload` and unlimited homes.
@@ -178,7 +203,9 @@ On Fabric, LuckPerms is read through fabric-permissions-api, which LuckPerms inc
 
 World Prune's node, `prune`, needs level 4 by default, the level of the server owner, because it deletes parts of the world.
 
-Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown` (skip the `/rtp` wait) and `home.unlimited` (ignore the home limit).
+`restart` needs level 4 by default, since it stops the server, and `maintenance` needs level 3.
+
+Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown` (skip the `/rtp` wait), `home.unlimited` (ignore the home limit) and `maintenance.join` (join while maintenance mode is on, level 2 by default).
 
 ## Config file
 
@@ -200,6 +227,13 @@ Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown
 | `worldPrune.bufferChunks` | 1 | How many chunks next to every kept chunk also stay |
 | `worldPrune.keepChunksWithPlayerItems` | true | Keep chunks with signs or containers holding items |
 | `worldPrune.planMinutes` | 10 | How long a preview can be confirmed |
+| `restarts.dailyAt` | none | Times of day to restart, like `["04:00"]` or `["04:00", "16:00"]` |
+| `restarts.timeZone` | the server's | Time zone for `dailyAt`, like `"America/Chicago"` |
+| `restarts.everyHours` | 0 | Restart after this many hours up. 0 turns this off |
+| `restarts.warnMinutes` | 15, 5, 1 | When players are warned before a restart |
+| `restarts.kickMessage` | The server is restarting. Come back in a minute! | What players see when the server stops |
+| `maintenance.defaultReason` | The server is down for maintenance. Please check back soon! | What players see when `/maintenance on` has no message |
+| `maintenance.serverListMessage` | Down for maintenance | The server list text while maintenance is on. Empty leaves it alone |
 | `disabledCommands` | none | Node names to switch off for everyone, like `"rtp"` or `"nick"` |
 
 ## Supported versions

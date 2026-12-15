@@ -24,6 +24,9 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestion;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.common.ClientboundDisconnectPacket;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.GameType;
 import net.wbmjunior.serverutilitycommands.command.SpawnCommands;
 import net.wbmjunior.serverutilitycommands.compat.Suggestions;
@@ -40,7 +43,10 @@ import net.wbmjunior.serverutilitycommands.data.StoredLocation;
 import net.wbmjunior.serverutilitycommands.gui.Gui;
 import net.wbmjunior.serverutilitycommands.gui.GuiMenu;
 import net.wbmjunior.serverutilitycommands.gui.screen.AdminHome;
+import net.wbmjunior.serverutilitycommands.gui.screen.ServerControlGui;
 import net.wbmjunior.serverutilitycommands.gui.screen.WorldPruneGui;
+import net.wbmjunior.serverutilitycommands.server.Maintenance;
+import net.wbmjunior.serverutilitycommands.server.Restarts;
 import net.wbmjunior.serverutilitycommands.prune.WorldPrune;
 import net.wbmjunior.serverutilitycommands.gui.screen.GroupListGui;
 import net.wbmjunior.serverutilitycommands.gui.screen.GroupPanel;
@@ -169,6 +175,8 @@ final class CommandSelfTest {
         groups(alice, bob, carol);
         tabCompletion(alice, bob);
         adminMenus(alice, bob);
+        restarts(alice, bob);
+        maintenance(alice, bob, carol);
         configAndPermissions(alice, bob, carol);
         lastingVanish(bob);
 
@@ -661,6 +669,158 @@ final class CommandSelfTest {
         int drawn = WorldPrune.selfTestOutline(alice);
         boolean particles = aliceChannel.outboundMessages().stream().anyMatch(m -> m instanceof ClientboundLevelParticlesPacket);
         check("the outline draws red lines around the planned chunks", drawn == 4 * 3 * 17 && particles);
+    }
+
+    /** Restarts run on a pretend clock here, and "stopping" only counts, so the test server keeps going. */
+    private void restarts(ServerPlayer alice, ServerPlayer bob) {
+        long[] now = {System.currentTimeMillis()};
+        int[] stops = {0};
+        var realClock = Restarts.clock;
+        var realStopper = Restarts.stopper;
+        Restarts.clock = () -> now[0];
+        Restarts.stopper = s -> stops[0]++;
+        try {
+            clearSeen();
+            command(alice, "restart");
+            check("/restart says when no restart is coming", saw("Alice", "No restart is coming"));
+            command(bob, "restart in 2m");
+            check("a non-operator can't start a restart", Restarts.next() == null);
+
+            clearSeen();
+            command(alice, "restart in 2m");
+            Restarts.Next next = Restarts.next();
+            check("/restart in 2m starts a restart", next != null && next.reason() == Restarts.Reason.ASKED && next.millisLeft() == 120_000L);
+            check("everyone is told when the server restarts", saw("Bob", "The server restarts in 2m"));
+            now[0] += 61_000L;
+            clearSeen();
+            Restarts.update(server);
+            check("players are warned a minute before", saw("Bob", "The server restarts in 59s"));
+            check("the one-minute warning shows on screen", sent("Bob", ClientboundSetSubtitleTextPacket.class));
+            Restarts.update(server);
+            check("each warning comes once", !sawTwice("Bob", "The server restarts in"));
+
+            clearSeen();
+            command(alice, "restart cancel");
+            check("/restart cancel calls it off", Restarts.next() == null);
+            check("players who were warned hear it's off", saw("Bob", "The restart was called off"));
+
+            command(alice, "restart in 30s");
+            now[0] += 25_000L;
+            clearSeen();
+            Restarts.update(server);
+            check("the last seconds count down on screen", sent("Bob", ClientboundSetTitleTextPacket.class) && stops[0] == 0);
+            now[0] += 6_000L;
+            Restarts.update(server);
+            check("the server stops at zero", stops[0] == 1 && Restarts.next() == null);
+
+            // Scheduled restarts, on fixed dates.
+            Config.Restarts daily = new Config.Restarts();
+            daily.dailyAt = new ArrayList<>(List.of("04:00", "16:30"));
+            daily.timeZone = "UTC";
+            long threeAm = java.time.Instant.parse("2026-12-14T03:00:00Z").toEpochMilli();
+            long fourAm = java.time.Instant.parse("2026-12-14T04:00:00Z").toEpochMilli();
+            long halfPastFour = java.time.Instant.parse("2026-12-14T16:30:00Z").toEpochMilli();
+            Restarts.Next first = Restarts.scheduled(threeAm, daily, threeAm, -1);
+            check("a daily restart picks the next time today", first != null && first.at() == fourAm && first.reason() == Restarts.Reason.DAILY);
+            Restarts.Next skipped = Restarts.scheduled(threeAm, daily, threeAm, fourAm);
+            check("a skipped daily restart moves to the next time", skipped != null && skipped.at() == halfPastFour);
+            Restarts.Next tomorrow = Restarts.scheduled(halfPastFour + 1, daily, threeAm, -1);
+            check("after the last time today it's tomorrow", tomorrow != null && tomorrow.at() == fourAm + 86_400_000L);
+            daily.everyHours = 6;
+            Restarts.Next uptime = Restarts.scheduled(threeAm, daily, threeAm - 5 * 3_600_000L - 1_800_000L, -1);
+            check("hours up comes first when it's sooner", uptime != null && uptime.reason() == Restarts.Reason.UPTIME
+                    && uptime.at() == threeAm + 1_800_000L);
+            check("no settings means no scheduled restart", Restarts.scheduled(threeAm, new Config.Restarts(), threeAm, -1) == null);
+
+            command(alice, "admin");
+            press(alice, AdminHome.SERVER);
+            check("the dashboard opens the restarts and maintenance page", gui(alice) instanceof ServerControlGui);
+            press(alice, ServerControlGui.RESTART_5);
+            Restarts.Next fromMenu = Restarts.next();
+            check("the menu's button starts a five-minute restart", fromMenu != null && fromMenu.millisLeft() == 300_000L);
+            check("the page then offers to cancel it", gui(alice) instanceof ServerControlGui
+                    && !alice.containerMenu.slots.get(ServerControlGui.CANCEL).getItem().isEmpty());
+            press(alice, ServerControlGui.CANCEL);
+            check("the menu's cancel button calls it off", Restarts.next() == null);
+            alice.closeContainer();
+        } finally {
+            Restarts.clock = realClock;
+            Restarts.stopper = realStopper;
+            Restarts.clear();
+        }
+    }
+
+    private void maintenance(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {
+        // The test server may have a whitelist; maintenance's own check is what's being tested.
+        boolean whitelist = server.getPlayerList().isUsingWhitelist();
+        if (whitelist) serverCommand("whitelist off");
+        try {
+            maintenanceChecks(alice, bob, carol);
+        } finally {
+            if (whitelist) serverCommand("whitelist on");
+        }
+    }
+
+    private void serverCommand(String command) {
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+    }
+
+    private void maintenanceChecks(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {
+        String motd = server.getMotd();
+        command(bob, "maintenance on");
+        check("a non-operator can't turn maintenance on", !Maintenance.isOn());
+        command(alice, "maintenance allow Bob");
+        command(alice, "maintenance allow carol");
+        check("/maintenance allow adds names", Maintenance.isAllowed("bob") && Maintenance.isAllowed("Carol"));
+
+        clearSeen();
+        command(alice, "maintenance on Back at 6pm with the new spawn");
+        check("/maintenance on turns it on with the reason", Maintenance.isOn() && Maintenance.reason().equals("Back at 6pm with the new spawn"));
+        check("allowed players stay online", server.getPlayerList().getPlayer(bob.getUUID()) != null
+                && server.getPlayerList().getPlayer(carol.getUUID()) != null);
+        check("the server list shows the maintenance message", server.getMotd().equals(Config.get().maintenance.serverListMessage));
+
+        java.net.SocketAddress address = new java.net.InetSocketAddress("127.0.0.1", 25565);
+        NameAndId erinProfile = new NameAndId(UUID.nameUUIDFromBytes("OfflinePlayer:Erin".getBytes(StandardCharsets.UTF_8)), "Erin");
+        Component refused = server.getPlayerList().canPlayerLogin(address, erinProfile);
+        check("other players can't log in, and are told why", refused != null && refused.getString().contains("Back at 6pm"));
+        check("operators can still log in", server.getPlayerList().canPlayerLogin(address, new NameAndId(alice.getGameProfile())) == null);
+        check("allowed players can still log in", server.getPlayerList().canPlayerLogin(address, new NameAndId(bob.getGameProfile())) == null);
+
+        // With a permissions mod, the check happens as they join instead.
+        clearSeen();
+        ServerPlayer erin = join("Erin", false);
+        check("a player let past the login check is sent home as they join", sent("Erin", ClientboundDisconnectPacket.class));
+        check("nobody sees them join", !saw("Alice", "Erin joined"));
+        // The fake connection doesn't close by itself, so finish the disconnect the way a real one ends.
+        if (server.getPlayerList().getPlayer(erin.getUUID()) != null) {
+            erin.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(Maintenance.kickMessage()));
+        }
+        check("nobody sees them leave", !saw("Alice", "Erin left"));
+        check("they're gone and forgotten", server.getPlayerList().getPlayer(erin.getUUID()) == null && !Maintenance.isTurnedAway(erin));
+
+        clearSeen();
+        command(alice, "maintenance");
+        check("/maintenance shows the reason and who turned it on", saw("Alice", "Back at 6pm") && saw("Alice", "turned on by Alice"));
+        command(alice, "maintenance off");
+        check("/maintenance off turns it off", !Maintenance.isOn());
+        check("the server list message comes back", server.getMotd().equals(motd));
+        check("everyone can log in again", server.getPlayerList().canPlayerLogin(address, erinProfile) == null);
+        command(alice, "maintenance disallow bob");
+        command(alice, "maintenance disallow Carol");
+        check("/maintenance disallow takes names off", Maintenance.allowed().isEmpty());
+    }
+
+    private boolean sent(String player, Class<?> packet) {
+        return channels.get(player).outboundMessages().stream().anyMatch(packet::isInstance);
+    }
+
+    private boolean sawTwice(String player, String text) {
+        int count = 0;
+        for (Object message : channels.get(player).outboundMessages()) {
+            if (message instanceof ClientboundSystemChatPacket chat && chat.content().getString().contains(text)) count++;
+        }
+        return count > 1;
     }
 
     private static Gui gui(ServerPlayer player) {

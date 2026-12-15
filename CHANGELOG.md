@@ -11,6 +11,10 @@
 - With BlueMap on the server, a World Prune plan is drawn on its web map until it's confirmed or dropped.
 - `/prune confirm anyway` carries out a plan while some of its chunks are loaded, skipping those.
 - New config section `worldPrune` and permission node `prune` (level 4 by default).
+- `/restart`: restart in a set time or now, with chat warnings and an on-screen countdown, or cancel. Restarts can also run daily at set times or after so many hours up (config section `restarts`). The server stops cleanly, and the host or start script brings it back.
+- `/maintenance`: only staff and an allow list can join, everyone else is told why, and the server list shows a short message. It lasts through restarts (config section `maintenance`).
+- A Restarts and maintenance page in the `/admin` menu.
+- New permission nodes `restart` (level 4), `maintenance` (level 3) and `maintenance.join` (level 2).
 
 ### Fixed
 - In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.

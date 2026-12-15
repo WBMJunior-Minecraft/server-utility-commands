@@ -82,6 +82,7 @@ public final class ServerUtilityCommands {
         GroupActionCommands.register(dispatcher);
         AdminCommand.register(dispatcher);
         PruneCommands.register(dispatcher);
+        net.wbmjunior.serverutilitycommands.server.ServerCommands.register(dispatcher);
         SucCommand.register(dispatcher);
     }
 
@@ -90,6 +91,7 @@ public final class ServerUtilityCommands {
         ticks = 0;
         PlayerDataStore.open(server);
         ServerDataStore.open(server);
+        net.wbmjunior.serverutilitycommands.server.Maintenance.onServerStarted(server);
         if (SelfTest.enabled()) SelfTest.run(server);
     }
 
@@ -100,6 +102,8 @@ public final class ServerUtilityCommands {
         Announcements.clear();
         PlayerCommands.clear();
         WorldPrune.stop();
+        net.wbmjunior.serverutilitycommands.server.Restarts.clear();
+        net.wbmjunior.serverutilitycommands.server.Maintenance.clear();
         PlayerDataStore.close();
         ServerDataStore.close();
     }
@@ -134,6 +138,7 @@ public final class ServerUtilityCommands {
         Freeze.tick(server);
         Announcements.tick(server);
         WorldPrune.tick(server);
+        net.wbmjunior.serverutilitycommands.server.Restarts.tick(server);
         if (SelfTest.enabled()) SelfTest.tick(server);
         if (++ticks % 20 == 0) {
             Afk.tick(server);
