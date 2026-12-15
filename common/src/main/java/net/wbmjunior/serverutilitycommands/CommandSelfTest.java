@@ -7,6 +7,8 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.chat.ChatType;
+import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenu;
+import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenuPayload;
 import net.minecraft.network.chat.FilterMask;
 import net.minecraft.network.chat.LastSeenMessages;
 import net.minecraft.network.chat.MessageSignature;
@@ -188,6 +190,7 @@ final class CommandSelfTest {
         tabCompletion(alice, bob);
         adminMenus(alice, bob);
         deleteChat(alice, bob, carol);
+        chatMenu(alice, bob, carol);
         restarts(alice, bob);
         maintenance(alice, bob, carol);
         configAndPermissions(alice, bob, carol);
@@ -855,6 +858,50 @@ final class CommandSelfTest {
         check("clicking a message on the chat page deletes it", !afterMsg.isEmpty() && afterMsg.get(0).deleted()
                 && deletesSent("Carol") == 1);
         alice.closeContainer();
+        ChatLog.clear();
+    }
+
+    private void chatMenu(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {
+        ChatLog.clear();
+        clearSeen();
+        java.util.List<String> aliceActions = ChatMenu.actionsFor(alice);
+        check("an operator gets every chat menu action", aliceActions.containsAll(java.util.List.of(ChatMenu.DELETE,
+                ChatMenu.DELETE_RECENT, ChatMenu.MUTE, ChatMenu.WARN, ChatMenu.KICK, ChatMenu.ADMIN)));
+        check("a player who isn't staff gets no chat menu", ChatMenu.actionsFor(bob).isEmpty());
+
+        java.util.Map<String, ChatMenuPayload> sent = new java.util.HashMap<>();
+        java.util.function.BiConsumer<ServerPlayer, ChatMenuPayload> loaderSender = ChatMenu.sender;
+        ChatMenu.sender = (player, payload) -> sent.put(player.getScoreboardName(), payload);
+        try {
+            server.getCommands().sendCommands(alice);
+            server.getCommands().sendCommands(bob);
+        } finally {
+            ChatMenu.sender = loaderSender;
+        }
+        check("the chat menu actions go out with the command list", sent.containsKey("Alice")
+                && sent.get("Alice").actions().equals(aliceActions) && sent.containsKey("Bob") && sent.get("Bob").actions().isEmpty());
+
+        io.netty.buffer.ByteBuf buffer = io.netty.buffer.Unpooled.buffer();
+        ChatMenuPayload.CODEC.encode(buffer, new ChatMenuPayload(aliceActions));
+        check("the chat menu message reads back the same", ChatMenuPayload.CODEC.decode(buffer).actions().equals(aliceActions));
+        buffer.release();
+
+        PlayerChatMessage rude = PlayerChatMessage.unsigned(bob.getUUID(), "menu test words");
+        server.getPlayerList().broadcastChatMessage(rude, bob, ChatType.bind(ChatType.CHAT, bob));
+        PlayerChatMessage other = PlayerChatMessage.unsigned(bob.getUUID(), "keep this one");
+        server.getPlayerList().broadcastChatMessage(other, bob, ChatType.bind(ChatType.CHAT, bob));
+        MessageSignature key = ChatLog.keyOf(rude);
+        String hex = ChatLog.keyHex(key);
+        check("a message's short key is 32 hex digits", hex.matches("[0-9a-f]{32}"));
+        clearSeen();
+        command(bob, "delchat key " + hex);
+        check("a player who isn't staff can't delete by key", deletesSent("Carol") == 0);
+        command(alice, "delchat key " + hex);
+        check("the chat menu's delete removes just that message", deletedFor("Carol", key)
+                && deletesSent("Carol") == 1 && !ChatLog.from("Bob").get(0).deleted());
+        clearSeen();
+        command(alice, "delchat key 00000000000000000000000000000000");
+        check("deleting by an unknown key says it's too old", aliceSaw("too old") && deletesSent("Carol") == 0);
         ChatLog.clear();
     }
 

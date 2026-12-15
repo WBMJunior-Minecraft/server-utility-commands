@@ -47,3 +47,15 @@ sourceSets.configureEach {
         }
     }
 }
+
+// A client game test that opens a real game window in a fresh world and works the right-click chat
+// menu. Run it with :fabric:runClientGameTest. It isn't part of the mod's jar.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "${mod_id}-test"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}

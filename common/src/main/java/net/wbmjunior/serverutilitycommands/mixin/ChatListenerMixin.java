@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.PlayerChatMessage;
+import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenuClient;
 import net.wbmjunior.serverutilitycommands.moderation.ChatLog;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,7 +19,8 @@ import java.util.function.BooleanSupplier;
 /**
  * Client side only. A player chat message that arrives without a signature gets the same stand-in
  * signature the server works out for it, so a staff member's delete on the server can remove it here
- * too. Messages with a real signature are left alone; the game already handles deleting those. Nothing
+ * too. Messages with a real signature keep it; the game already handles deleting those. Either way the
+ * sender is noted for the right-click chat menu. Nothing
  * here is required, so if a future game version moves these calls, players lose only this extra.
  */
 @Mixin(ChatListener.class)
@@ -38,7 +40,10 @@ public abstract class ChatListenerMixin {
     }
 
     private static MessageSignature standIn(MessageSignature signature, PlayerChatMessage message) {
-        if (signature != null || message.isSystem()) return signature;
-        return ChatLog.keyOf(message);
+        if (message.isSystem()) return signature;
+        MessageSignature key = signature != null ? signature : ChatLog.keyOf(message);
+        // Who sent it, so the chat menu can name them when the message is right-clicked.
+        ChatMenuClient.remember(key, message.sender());
+        return key;
     }
 }

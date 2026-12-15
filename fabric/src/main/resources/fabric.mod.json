@@ -20,6 +20,9 @@
         "main": [
             "net.wbmjunior.serverutilitycommands.fabric.ServerUtilityCommandsFabric"
         ],
+        "client": [
+            "net.wbmjunior.serverutilitycommands.fabric.ServerUtilityCommandsFabricClient"
+        ],
         "journeymap": [
             "net.wbmjunior.serverutilitycommands.compat.journeymap.PruneJourneyMapPlugin"
         ]

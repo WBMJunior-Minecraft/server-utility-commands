@@ -17,6 +17,7 @@
 - A Restarts and maintenance page in the `/admin` menu.
 - New permission nodes `restart` (level 4), `maintenance` (level 3) and `maintenance.join` (level 2).
 - `/delchat` deletes a player's chat messages from everyone's chat after they were sent, and `/chatlog` and a Recent chat page in `/admin` show recent messages with a Delete button on each. Signed messages disappear for everyone; unsigned ones disappear for players who also have this mod installed. New permission node `delchat` (level 2).
+- A right-click menu in chat for staff who also install the mod on their own game: delete that message, delete the player's recent messages, mute for a set time, warn, kick or open their `/admin` page. It lists only what the staff member is allowed to do, the server checks each action again, and kick and mute ask to confirm. Servers still work with vanilla clients.
 
 ### Fixed
 - In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
