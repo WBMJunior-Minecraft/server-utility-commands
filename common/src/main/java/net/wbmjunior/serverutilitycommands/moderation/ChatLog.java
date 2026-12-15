@@ -121,6 +121,29 @@ public final class ChatLog {
         return out;
     }
 
+    /** The message whose key starts with these hex digits, as the chat menu names it. */
+    public static synchronized Entry byKey(String hex) {
+        String want = hex.toLowerCase(java.util.Locale.ROOT);
+        if (want.length() < 16) return null;
+        Iterator<Entry> it = ENTRIES.descendingIterator();
+        while (it.hasNext()) {
+            Entry entry = it.next();
+            if (keyHex(entry.key).startsWith(want)) return entry;
+        }
+        return null;
+    }
+
+    /**
+     * A short name for a message: the first 16 bytes of its key in hex. That's enough to tell any two
+     * messages apart, and short enough for a command.
+     */
+    public static String keyHex(MessageSignature key) {
+        byte[] bytes = key.bytes();
+        StringBuilder out = new StringBuilder(32);
+        for (int i = 0; i < 16 && i < bytes.length; i++) out.append(String.format("%02x", bytes[i] & 0xff));
+        return out.toString();
+    }
+
     public static synchronized Entry byId(int id) {
         for (Entry entry : ENTRIES) if (entry.id == id) return entry;
         return null;

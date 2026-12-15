@@ -23,7 +23,9 @@
     "TrackedEntityInvoker"
   ],
   "client": [
-    "ChatListenerMixin"
+    "ChatComponentAccessor",
+    "ChatListenerMixin",
+    "ChatScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

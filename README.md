@@ -37,6 +37,7 @@ Homes, teleport requests and server management commands for Minecraft 26.x, on F
 | `/mute <players> [length] [reason]` | Stops players from chatting, using `/me` and sending `/msg`. Length like `30m`, `2h`, `1d` or `1h30m`; leave it out (or use `perm`) for no end. Works on offline players and lasts through restarts |
 | `/unmute <players>` / `/mutelist` | Lifts a mute, or lists everyone muted with an Unmute button |
 | `/delchat <player> [count\|all]` | Deletes a player's newest chat message (or the last few, or all of them) from everyone's chat. See [Deleting chat](#deleting-chat) |
+| `/delchat key <id>` | Deletes one exact message. The right-click chat menu uses it; you won't need to type it |
 | `/chatlog [player]` | Shows recent chat, or one player's, with a Delete button on each message |
 | `/warn <players> <reason>` | Gives a warning, kept on record |
 | `/warnings <player>` / `/delwarn <player> <number>` | Lists a player's warnings, or deletes one |
@@ -131,6 +132,19 @@ When a message gets past the chat filters, staff can take it back out of everyon
 On a normal online-mode server, players' messages are signed, and the game itself can remove a signed message from every player's screen, so players don't need this mod. It shows as "This chat message has been deleted by the server". Players who install Server Utility Commands themselves also lose messages that weren't signed, which happens on offline-mode servers and with mods that strip chat signatures; players without it keep seeing those. On an offline-mode server, `/me` and `/msg` arrive without any sender attached and can't be deleted.
 
 The last 200 messages are kept in memory only and are gone after a restart. The node is `delchat`, level 2 by default.
+
+### Right-click menu in chat
+
+Staff who also install Server Utility Commands on their own game can manage chat without typing commands. Open the chat and right-click a player's message to get a small menu:
+
+- **Delete message:** removes that exact message from everyone's chat.
+- **Delete their recent messages:** the same as `/delchat <player> all`, after a confirmation.
+- **Mute...:** pick 5 minutes, 30 minutes, 1 hour, 1 day or until unmuted, then confirm.
+- **Warn...:** fills the chat box with `/warn <player> ` so you can type the reason and send it.
+- **Kick:** kicks them after a confirmation (players still online only).
+- **Open admin page:** opens their page in `/admin` (players still online only).
+
+The menu only lists what you're allowed to do, and the server checks your permission again for every action, so the menu can't do anything the commands wouldn't. Your own messages and the server's own lines don't get a menu, and Escape or a click outside closes it. The server works the same without the mod on anyone's game, and the mod on your game does nothing on servers that don't run it.
 
 ## World Prune
 

@@ -19,7 +19,12 @@ import net.wbmjunior.serverutilitycommands.compat.bluemap.PruneBlueMap;
 import net.wbmjunior.serverutilitycommands.inventory.CuriosAccess;
 import net.wbmjunior.serverutilitycommands.player.DisplayNames;
 import net.wbmjunior.serverutilitycommands.util.Perms;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenu;
+import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenuClient;
+import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenuPayload;
 
 /** NeoForge entry point. It only forwards loader events to the shared code. */
 @Mod(ServerUtilityCommands.MOD_ID)
@@ -30,6 +35,14 @@ public final class ServerUtilityCommandsNeoForge {
         ServerUtilityCommands.selfTestConnection = NetworkRegistry::configureMockConnection;
         NeoForgePermissions permissions = new NeoForgePermissions();
         Perms.setBridge(permissions);
+        // The chat menu's list of actions. It's optional, so players without this mod can still join,
+        // and it only goes to players whose game has it. The handler only ever runs in a game.
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional()
+                .playToClient(ChatMenuPayload.TYPE, ChatMenuPayload.CODEC,
+                        (payload, context) -> ChatMenuClient.receive(payload.actions())));
+        ChatMenu.sender = (player, payload) -> {
+            if (player.connection.hasChannel(ChatMenuPayload.TYPE)) PacketDistributor.sendToPlayer(player, payload);
+        };
         NeoForge.EVENT_BUS.addListener((PermissionGatherEvent.Nodes event) -> permissions.gather(event));
         if (ModList.get().isLoaded("curios")) {
             try {

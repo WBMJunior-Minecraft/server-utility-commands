@@ -5,10 +5,14 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
+import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenu;
+import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenuPayload;
 import net.wbmjunior.serverutilitycommands.compat.bluemap.PruneBlueMap;
 import net.wbmjunior.serverutilitycommands.util.Perms;
 
@@ -18,6 +22,11 @@ public final class ServerUtilityCommandsFabric implements ModInitializer {
     public void onInitialize() {
         ServerUtilityCommands.init(FabricLoader.getInstance().getConfigDir());
         Perms.setBridge(FabricPermissions.find());
+        // The chat menu's list of actions only goes to players whose game has this mod.
+        PayloadTypeRegistry.clientboundPlay().register(ChatMenuPayload.TYPE, ChatMenuPayload.CODEC);
+        ChatMenu.sender = (player, payload) -> {
+            if (ServerPlayNetworking.canSend(player, ChatMenuPayload.TYPE)) ServerPlayNetworking.send(player, payload);
+        };
         if (FabricLoader.getInstance().isModLoaded("bluemap")) {
             try {
                 PruneBlueMap.register();

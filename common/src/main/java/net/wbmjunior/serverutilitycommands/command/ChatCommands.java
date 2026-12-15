@@ -44,6 +44,9 @@ public final class ChatCommands {
         dispatcher.register(Commands.literal("delchat").requires(Perms.require(Perms.DELETE_CHAT))
                 .then(Commands.literal("id").then(Commands.argument("id", Args.integer(1, Integer.MAX_VALUE))
                         .executes(ChatCommands::deleteOne)))
+                // What the right-click chat menu runs: the message named by the start of its key.
+                .then(Commands.literal("key").then(Commands.argument("key", Args.word())
+                        .executes(ChatCommands::deleteByKey)))
                 .then(Commands.argument("player", Args.word()).suggests(SENDERS)
                         .executes(ctx -> deleteFrom(ctx, 1))
                         .then(Commands.literal("all").executes(ctx -> deleteFrom(ctx, Integer.MAX_VALUE)))
@@ -95,7 +98,14 @@ public final class ChatCommands {
     }
 
     private static int deleteOne(CommandContext<CommandSourceStack> ctx) {
-        ChatLog.Entry entry = ChatLog.byId(Args.getInteger(ctx, "id"));
+        return delete(ctx, ChatLog.byId(Args.getInteger(ctx, "id")));
+    }
+
+    private static int deleteByKey(CommandContext<CommandSourceStack> ctx) {
+        return delete(ctx, ChatLog.byKey(Args.getWord(ctx, "key")));
+    }
+
+    private static int delete(CommandContext<CommandSourceStack> ctx, ChatLog.Entry entry) {
         if (entry == null) {
             ctx.getSource().sendFailure(Messages.error("That message is too old to delete now"));
             return 0;

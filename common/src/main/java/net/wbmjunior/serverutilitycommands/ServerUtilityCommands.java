@@ -5,6 +5,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.Connection;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenu;
 import net.wbmjunior.serverutilitycommands.command.AdminCommand;
 import net.wbmjunior.serverutilitycommands.command.BackCommand;
 import net.wbmjunior.serverutilitycommands.command.GroupActionCommands;
@@ -70,6 +71,7 @@ public final class ServerUtilityCommands {
     }
 
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        ChatMenu.setDispatcher(dispatcher);
         HomeCommands.register(dispatcher);
         TpaCommands.register(dispatcher);
         BackCommand.register(dispatcher);
