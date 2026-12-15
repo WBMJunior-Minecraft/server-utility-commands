@@ -99,9 +99,17 @@ public final class PlayerActions {
         return setFly(target, !target.getAbilities().mayfly);
     }
 
+    /**
+     * Turns flight on or off. It's remembered, so it stays through deaths, relogs and game mode changes
+     * until it's turned off again. Turning it off leaves the flight that creative and spectator mode give.
+     */
     public static boolean setFly(ServerPlayer target, boolean fly) {
-        target.getAbilities().mayfly = fly;
-        if (!fly) target.getAbilities().flying = false;
+        PlayerData data = PlayerDataStore.get(target.getUUID());
+        data.setFlight(fly);
+        PlayerDataStore.save(target.getUUID());
+        var abilities = target.getAbilities();
+        abilities.mayfly = fly || modeGivesFlight(target);
+        if (!abilities.mayfly) abilities.flying = false;
         target.onUpdateAbilities();
         return fly;
     }
@@ -111,10 +119,43 @@ public final class PlayerActions {
         return setGod(target, !target.getAbilities().invulnerable);
     }
 
+    /** Turns god mode on or off. Like flight, it's remembered until it's turned off. */
     public static boolean setGod(ServerPlayer target, boolean god) {
-        target.getAbilities().invulnerable = god;
+        PlayerData data = PlayerDataStore.get(target.getUUID());
+        data.setGod(god);
+        PlayerDataStore.save(target.getUUID());
+        target.getAbilities().invulnerable = god || modeGivesGod(target);
         target.onUpdateAbilities();
         return god;
+    }
+
+    /**
+     * Gives back flight and god mode that were turned on with /fly and /god, after the game reset them: on
+     * respawning, logging in and changing game mode. It only ever adds, so it can't take away flight another
+     * mod or the game mode gave.
+     */
+    public static void restoreToggles(ServerPlayer player) {
+        if (!PlayerDataStore.isOpen()) return;
+        PlayerData data = PlayerDataStore.get(player.getUUID());
+        var abilities = player.getAbilities();
+        boolean changed = false;
+        if (data.flight() && !abilities.mayfly) {
+            abilities.mayfly = true;
+            changed = true;
+        }
+        if (data.god() && !abilities.invulnerable) {
+            abilities.invulnerable = true;
+            changed = true;
+        }
+        if (changed) player.onUpdateAbilities();
+    }
+
+    private static boolean modeGivesFlight(ServerPlayer player) {
+        return player.isCreative() || player.isSpectator();
+    }
+
+    private static boolean modeGivesGod(ServerPlayer player) {
+        return player.isCreative() || player.isSpectator();
     }
 
     /** One line for menus and /whois, like "Muted for 9m (spam)". */

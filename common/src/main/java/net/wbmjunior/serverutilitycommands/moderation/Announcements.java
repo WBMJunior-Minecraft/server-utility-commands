@@ -2,6 +2,7 @@ package net.wbmjunior.serverutilitycommands.moderation;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
@@ -10,6 +11,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.wbmjunior.serverutilitycommands.config.Config;
+import net.wbmjunior.serverutilitycommands.util.TitleFit;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -27,6 +30,22 @@ public final class Announcements {
         player.connection.send(new ClientboundSetTitlesAnimationPacket(fadeIn, stay, fadeOut));
         player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle == null ? Component.empty() : subtitle));
         player.connection.send(new ClientboundSetTitleTextPacket(title));
+    }
+
+    /**
+     * A title made from plain text that's wrapped so nothing is cut off on a narrow screen. What doesn't fit
+     * on the title moves to the subtitle, and from there to the action bar; see {@link TitleFit}.
+     */
+    public static void fittedTitle(ServerPlayer player, String title, ChatFormatting titleColor, boolean bold,
+                                   String subtitle, ChatFormatting subtitleColor, int fadeIn, int stay, int fadeOut) {
+        TitleFit.Lines lines = TitleFit.fit(title, subtitle, bold, Config.get().messages.titleScreenWidth);
+        Component top = Component.literal(lines.title()).withStyle(titleColor);
+        if (bold) top = top.copy().withStyle(ChatFormatting.BOLD);
+        Component bottom = lines.subtitle().isEmpty() ? null : Component.literal(lines.subtitle()).withStyle(subtitleColor);
+        title(player, top, bottom, fadeIn, stay, fadeOut);
+        if (!lines.actionBar().isEmpty()) {
+            player.connection.send(new ClientboundSetActionBarTextPacket(Component.literal(lines.actionBar()).withStyle(subtitleColor)));
+        }
     }
 
     /** A note-block ping that only this player hears. Higher pitch is a higher note. */
@@ -87,7 +106,7 @@ public final class Announcements {
                 title(p, Component.literal(String.valueOf(countdown.seconds)).withStyle(color, ChatFormatting.BOLD), null, 0, 25, 0);
                 ping(p, 1.0f);
             } else {
-                title(p, Component.literal(countdown.end).withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD), null, 0, 40, 10);
+                fittedTitle(p, countdown.end, ChatFormatting.GREEN, true, null, ChatFormatting.GREEN, 0, 40, 10);
                 ping(p, 2.0f);
             }
         }

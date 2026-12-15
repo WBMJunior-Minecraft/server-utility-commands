@@ -34,6 +34,11 @@ public final class PlayerDataStore {
         directory = null;
     }
 
+    /** Whether a world is loaded, so there's somewhere to read player files from. */
+    public static boolean isOpen() {
+        return directory != null;
+    }
+
     public static PlayerData get(UUID player) {
         return CACHE.computeIfAbsent(player,
                 id -> JsonFiles.read(directory == null ? null : file(id), PlayerData.class, PlayerData::new));

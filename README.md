@@ -42,7 +42,7 @@ Homes, teleport requests and server management commands for Minecraft 26.x, on F
 | `/whois <player>` | Health, game mode, location, ping, address, play time, mute, warnings, first and last seen |
 | `/seen <player>` | When a player was last online |
 | `/heal [players]` / `/feed [players]` | Restores health, or hunger and saturation |
-| `/fly [players] [on\|off]` / `/god [players] [on\|off]` | Flight, or being unable to take damage. With no on or off, one player is toggled, and a list is turned on (or off, if everyone in it already has it) |
+| `/fly [players] [on\|off]` / `/god [players] [on\|off]` | Flight, or being unable to take damage. With no on or off, one player is toggled, and a list is turned on (or off, if everyone in it already has it). Both stay on through deaths, game mode changes and logging out until they're turned off |
 | `/nick <nickname>` / `/nick off` | Sets your display name in chat and the tab list. `&` color codes work, like `&cRed` |
 | `/setnick <player> <nickname>` / `/setnick <player> off` | Sets someone else's nickname |
 | `/broadcast <message>` | Sends an announcement to every player |
@@ -86,7 +86,7 @@ Tab completion offers names, groups and the built-in lists, and continues after 
 | `/gm <mode> [players]` | Game mode for one or many: `survival`, `creative`, `adventure`, `spectator`, or `s`, `c`, `a`, `sp`, `0` to `3` |
 | `/pvp off <players>` / `/pvp on <players>` | Players with PvP off can't hurt other players and can't be hurt by them, arrows included. Lasts through log-outs. `/pvp` lists who has it off |
 | `/notify <players> <message>` | A chat message only those players see |
-| `/announce <players> <message>` | A big title on their screens, also in chat. `Title \| subtitle` splits it in two |
+| `/announce <players> <message>` | A big title on their screens, also in chat. `Title \| subtitle` splits it in two. Text too wide for the screen wraps onto the subtitle and the line above the hotbar instead of being cut off |
 | `/countdown <seconds> [players] [end message]` | Counts down on their screens with a tick each second, then shows `Go!` or your message. `/countdown stop` ends it |
 | `/each <players> <command>` | Runs a command once per player, with `{player}` swapped for each name, like `/each #red give {player} bread 4`. Runs with your own permissions |
 
@@ -246,6 +246,7 @@ Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown
 | `nicknames.maxLength` | 24 | Longest nickname, not counting color codes |
 | `vanish.lastsThroughLogout` | true | Whether vanished players come back vanished |
 | `messages.broadcastPrefix` | `[Broadcast] ` | The text before `/broadcast` messages |
+| `messages.titleScreenWidth` | `426` | The narrowest screen, in GUI pixels, that `/announce` and `/countdown` titles should fit. 426 covers any 16:9 window at its largest automatic GUI scale; 320 also covers 4:3 screens |
 | `permissionLevels` | every node | The op level each node needs when no permissions mod decides |
 | `worldPrune.maxVisitSeconds` | 120 | How long players can have spent in a chunk, in total, for World Prune to still remove it |
 | `worldPrune.protectRadiusChunks` | 8 | How far around spawn, warps, homes and players chunks always stay |
