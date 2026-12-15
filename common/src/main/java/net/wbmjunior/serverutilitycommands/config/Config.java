@@ -69,6 +69,12 @@ public final class Config {
 
     public static final class Messages {
         public String broadcastPrefix = "[Broadcast] ";
+        /**
+         * The narrowest screen, in GUI pixels, that /announce and /countdown titles should fit without being
+         * cut off. Longer text wraps onto the subtitle and the action bar. 426 fits any 16:9 window at its
+         * largest automatic GUI scale; use 320 to also fit 4:3 screens.
+         */
+        public int titleScreenWidth = 426;
     }
 
     public static final class WorldPrune {

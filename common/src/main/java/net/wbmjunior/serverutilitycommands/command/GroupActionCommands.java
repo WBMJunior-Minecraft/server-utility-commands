@@ -281,8 +281,7 @@ public final class GroupActionCommands {
         for (ServerPlayer p : picked.players()) {
             p.sendSystemMessage(line);
             if (title) {
-                Announcements.title(p, Component.literal(top).withStyle(ChatFormatting.GOLD),
-                        bottom.isEmpty() ? null : Component.literal(bottom).withStyle(ChatFormatting.YELLOW), 10, 60, 20);
+                Announcements.fittedTitle(p, top, ChatFormatting.GOLD, false, bottom, ChatFormatting.YELLOW, 10, 60, 20);
                 Announcements.ping(p, 1.5f);
             }
         }

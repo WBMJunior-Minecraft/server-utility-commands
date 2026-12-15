@@ -179,6 +179,8 @@ final class CommandSelfTest {
         maintenance(alice, bob, carol);
         configAndPermissions(alice, bob, carol);
         lastingVanish(bob);
+        lastingToggles(alice);
+        fittedTitles(alice);
 
         // The test players leave before the server ticks again. NeoForge expects every player it ticks
         // to have joined through a real connection.
@@ -257,6 +259,90 @@ final class CommandSelfTest {
         check("showing again is remembered too", !PlayerDataStore.get(back.getUUID()).vanished());
         check("Bob sees Dave after he appears", back.broadcastToPlayer(bob));
         server.getPlayerList().remove(back);
+    }
+
+    /** /fly and /god stay on through respawning, game mode changes and logging back in, until turned off. */
+    private void lastingToggles(ServerPlayer alice) {
+        ServerPlayer frank = join("Frank", false);
+        command(alice, "fly Frank on");
+        command(alice, "god Frank on");
+        check("fly and god are remembered", PlayerDataStore.get(frank.getUUID()).flight() && PlayerDataStore.get(frank.getUUID()).god());
+
+        ServerPlayer respawned = server.getPlayerList().respawn(frank, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        check("flight lasts through death", respawned.getAbilities().mayfly);
+        check("god mode lasts through death", respawned.getAbilities().invulnerable);
+
+        respawned.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        respawned.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        check("flight lasts through game mode changes", respawned.getAbilities().mayfly);
+        check("god mode lasts through game mode changes", respawned.getAbilities().invulnerable);
+
+        server.getPlayerList().remove(respawned);
+        ServerPlayer back = join("Frank", false);
+        check("flight lasts through logging out and back in", back.getAbilities().mayfly);
+        check("god mode lasts through logging out and back in", back.getAbilities().invulnerable);
+
+        command(alice, "fly Frank off");
+        command(alice, "god Frank off");
+        ServerPlayer again = server.getPlayerList().respawn(back, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        check("turning flight off is remembered too", !again.getAbilities().mayfly && !PlayerDataStore.get(again.getUUID()).flight());
+        check("turning god mode off is remembered too", !again.getAbilities().invulnerable && !PlayerDataStore.get(again.getUUID()).god());
+
+        again.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        command(alice, "fly Frank off");
+        check("fly off leaves the flight creative mode gives", again.getAbilities().mayfly);
+        again.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        check("back in survival, Frank can't fly", !again.getAbilities().mayfly);
+        server.getPlayerList().remove(again);
+    }
+
+    /** Long /announce text wraps onto the subtitle and action bar instead of running off the screen. */
+    private void fittedTitles(ServerPlayer alice) {
+        int titleRoom = (Config.get().messages.titleScreenWidth - 8) / 4;
+        int subtitleRoom = (Config.get().messages.titleScreenWidth - 8) / 2;
+
+        net.wbmjunior.serverutilitycommands.util.TitleFit.Lines shortOne =
+                net.wbmjunior.serverutilitycommands.util.TitleFit.fit("Round 2", "Get ready", false, 426);
+        check("a short title is left alone", shortOne.title().equals("Round 2") && shortOne.subtitle().equals("Get ready")
+                && shortOne.actionBar().isEmpty());
+
+        net.wbmjunior.serverutilitycommands.util.TitleFit.Lines longOne =
+                net.wbmjunior.serverutilitycommands.util.TitleFit.fit("The build contest starts at spawn in five minutes", "", false, 426);
+        check("a long title wraps by whole words", "The build contest starts at spawn in five minutes"
+                .equals((longOne.title() + " " + longOne.subtitle() + " " + longOne.actionBar()).trim().replaceAll("\\s+", " ")));
+        check("the wrapped title fits a narrow screen",
+                net.wbmjunior.serverutilitycommands.util.TitleFit.width(longOne.title(), false) <= titleRoom
+                        && net.wbmjunior.serverutilitycommands.util.TitleFit.width(longOne.subtitle(), false) <= subtitleRoom);
+
+        net.wbmjunior.serverutilitycommands.util.TitleFit.Lines withSub =
+                net.wbmjunior.serverutilitycommands.util.TitleFit.fit("Build contest starting now", "Head to spawn and grab a plot", false, 426);
+        check("a subtitle someone wrote starts on its own line", withSub.subtitle().startsWith("Head to spawn")
+                || withSub.actionBar().startsWith("Head to spawn"));
+
+        String huge = "word ".repeat(80).trim();
+        net.wbmjunior.serverutilitycommands.util.TitleFit.Lines tooMuch =
+                net.wbmjunior.serverutilitycommands.util.TitleFit.fit(huge, "", false, 426);
+        check("text that can't fit ends in ...", tooMuch.actionBar().endsWith("..."));
+
+        net.wbmjunior.serverutilitycommands.util.TitleFit.Lines oneWord =
+                net.wbmjunior.serverutilitycommands.util.TitleFit.fit("Supercalifragilisticexpialidocious!", "", false, 426);
+        check("a single word too wide for the title is split", !oneWord.title().isEmpty()
+                && net.wbmjunior.serverutilitycommands.util.TitleFit.width(oneWord.title(), false) <= titleRoom
+                && (oneWord.title() + oneWord.subtitle()).equals("Supercalifragilisticexpialidocious!"));
+
+        clearSeen();
+        command(alice, "announce Alice The build contest starts at spawn in five minutes");
+        boolean fits = true;
+        boolean sawSubtitle = false;
+        for (Object message : channels.get("Alice").outboundMessages()) {
+            if (message instanceof ClientboundSetTitleTextPacket title
+                    && net.wbmjunior.serverutilitycommands.util.TitleFit.width(title.text().getString(), false) > titleRoom) fits = false;
+            if (message instanceof net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket subtitle
+                    && subtitle.text().getString().contains("five")) sawSubtitle = true;
+        }
+        check("a long /announce title fits on screen", fits && sawTitle("Alice", "The build"));
+        check("the rest of a long /announce goes on the subtitle", sawSubtitle);
+        check("the whole message is still in chat", saw("Alice", "The build contest starts at spawn in five minutes"));
     }
 
     private static Config copy(Config config) {

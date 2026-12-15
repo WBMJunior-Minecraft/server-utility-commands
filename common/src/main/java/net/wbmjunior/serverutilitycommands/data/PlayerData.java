@@ -22,6 +22,10 @@ public final class PlayerData {
     private boolean vanished;
     /** Set with /pvp off: this player can't hurt other players or be hurt by them. */
     private boolean pvpOff;
+    /** Given flight with /fly. It stays through deaths, relogs and game mode changes until /fly turns it off. */
+    private boolean flight;
+    /** Given god mode with /god. It stays until /god turns it off, like flight. */
+    private boolean god;
 
     public Map<String, StoredLocation> homes() {
         if (homes == null) homes = new LinkedHashMap<>();
@@ -111,5 +115,21 @@ public final class PlayerData {
 
     public void setPvpOff(boolean pvpOff) {
         this.pvpOff = pvpOff;
+    }
+
+    public boolean flight() {
+        return flight;
+    }
+
+    public void setFlight(boolean flight) {
+        this.flight = flight;
+    }
+
+    public boolean god() {
+        return god;
+    }
+
+    public void setGod(boolean god) {
+        this.god = god;
     }
 }

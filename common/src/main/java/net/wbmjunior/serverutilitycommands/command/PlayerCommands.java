@@ -158,7 +158,7 @@ public final class PlayerCommands {
                     : Messages.info("You can be hurt again"));
         }
         Report.done(ctx.getSource(), god ? "God mode on for" : "God mode off for", names(players),
-                god ? ". Changing game mode turns it off" : "", picked);
+                "", picked);
         return players.size();
     }
 

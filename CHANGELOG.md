@@ -15,6 +15,10 @@
 - `/maintenance`: only staff and an allow list can join, everyone else is told why, and the server list shows a short message. It lasts through restarts (config section `maintenance`).
 - A Restarts and maintenance page in the `/admin` menu.
 - New permission nodes `restart` (level 4), `maintenance` (level 3) and `maintenance.join` (level 2).
+- Long `/announce` and `/countdown` titles wrap onto the subtitle and the line above the hotbar instead of running off the screen. The config setting `messages.titleScreenWidth` sets how narrow a screen to plan for.
+
+### Changed
+- `/fly` and `/god` now last through deaths, game mode changes and logging out, until they're turned off.
 
 ### Fixed
 - In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
