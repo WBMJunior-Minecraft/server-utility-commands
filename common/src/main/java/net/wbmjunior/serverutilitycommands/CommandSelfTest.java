@@ -6,6 +6,14 @@ import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.chat.ChatType;
+import net.minecraft.network.chat.FilterMask;
+import net.minecraft.network.chat.LastSeenMessages;
+import net.minecraft.network.chat.MessageSignature;
+import net.minecraft.network.chat.PlayerChatMessage;
+import net.minecraft.network.chat.SignedMessageBody;
+import net.minecraft.network.chat.SignedMessageLink;
+import net.minecraft.network.protocol.game.ClientboundDeleteChatPacket;
 import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
@@ -54,6 +62,8 @@ import net.wbmjunior.serverutilitycommands.gui.screen.MuteListGui;
 import net.wbmjunior.serverutilitycommands.gui.screen.PlayerListGui;
 import net.wbmjunior.serverutilitycommands.gui.screen.PlayerPanel;
 import net.wbmjunior.serverutilitycommands.inventory.CuriosAccess;
+import net.wbmjunior.serverutilitycommands.moderation.ChatLog;
+import net.wbmjunior.serverutilitycommands.gui.screen.RecentChatGui;
 import net.wbmjunior.serverutilitycommands.moderation.Freeze;
 import net.wbmjunior.serverutilitycommands.moderation.Mutes;
 import net.wbmjunior.serverutilitycommands.moderation.Vanish;
@@ -66,6 +76,8 @@ import net.wbmjunior.serverutilitycommands.teleport.Teleports;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.Instant;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -175,6 +187,7 @@ final class CommandSelfTest {
         groups(alice, bob, carol);
         tabCompletion(alice, bob);
         adminMenus(alice, bob);
+        deleteChat(alice, bob, carol);
         restarts(alice, bob);
         maintenance(alice, bob, carol);
         configAndPermissions(alice, bob, carol);
@@ -672,6 +685,100 @@ final class CommandSelfTest {
     }
 
     /** Restarts run on a pretend clock here, and "stopping" only counts, so the test server keeps going. */
+    /** Deleting chat that was already sent, signed or not, by command and from the admin page. */
+    private void deleteChat(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {
+        ChatLog.clear();
+        clearSeen();
+        // The test players have no chat signing, and the game sends their typed /me without a sender, so
+        // a /me as a real unsigned player's would arrive is sent by hand.
+        server.getPlayerList().broadcastChatMessage(PlayerChatMessage.unsigned(bob.getUUID(), "said a bad word"),
+                bob, ChatType.bind(ChatType.EMOTE_COMMAND, bob));
+        PlayerChatMessage plain = PlayerChatMessage.unsigned(bob.getUUID(), "ugly words");
+        server.getPlayerList().broadcastChatMessage(plain, bob, ChatType.bind(ChatType.CHAT, bob));
+        byte[] fakeSignature = new byte[MessageSignature.BYTES];
+        Arrays.fill(fakeSignature, (byte) 7);
+        MessageSignature signature = new MessageSignature(fakeSignature);
+        PlayerChatMessage signed = new PlayerChatMessage(SignedMessageLink.unsigned(bob.getUUID()), signature,
+                SignedMessageBody.unsigned("signed rude text"), null, FilterMask.PASS_THROUGH);
+        server.getPlayerList().broadcastChatMessage(signed, bob, ChatType.bind(ChatType.CHAT, bob));
+
+        List<ChatLog.Entry> logged = ChatLog.from("Bob");
+        check("the chat log keeps each message once", logged.size() == 3);
+        check("the chat log knows which messages are signed", logged.size() == 3
+                && logged.get(0).signed() && !logged.get(1).signed() && !logged.get(2).signed());
+        check("the chat log knows a /me from chat", logged.size() == 3
+                && logged.get(2).where().equals("/me") && logged.get(1).where().equals("chat"));
+
+        // What a client with the mod works out from the message it was sent, with the time cut to whole
+        // milliseconds as the network does.
+        ClientboundPlayerChatPacket arrived = chatPacket("Carol", "ugly words");
+        MessageSignature clientKey = arrived == null ? null : ChatLog.keyOf(new PlayerChatMessage(
+                SignedMessageLink.unsigned(arrived.sender()), null,
+                new SignedMessageBody(arrived.body().content(), Instant.ofEpochMilli(arrived.body().timeStamp().toEpochMilli()),
+                        arrived.body().salt(), LastSeenMessages.EMPTY), null, FilterMask.PASS_THROUGH));
+        clearSeen();
+        command(bob, "delchat Bob");
+        check("a non-operator can't delete chat", deletesSent("Carol") == 0 && !logged.get(0).deleted());
+
+        command(alice, "delchat Bob");
+        check("delchat removes Bob's newest message for everyone", deletedFor("Carol", signature) && deletedFor("Bob", signature));
+        check("delchat notes who deleted it", "Alice".equals(logged.get(0).deletedBy()) && !logged.get(1).deleted());
+
+        clearSeen();
+        command(alice, "delchat id " + logged.get(1).id());
+        check("deleting an unsigned message names what clients with the mod work out", clientKey != null && deletedFor("Carol", clientKey));
+        check("staff are told unsigned messages need the mod", aliceSaw("without a signature"));
+
+        command(alice, "delchat Bob all");
+        check("delchat all removes the rest", logged.get(2).deleted());
+        clearSeen();
+        command(alice, "delchat Bob");
+        check("delchat says when nothing is left", aliceSaw("no recent chat left") && deletesSent("Carol") == 0);
+        command(alice, "chatlog Bob");
+        check("chatlog lists Bob's messages", aliceSaw("Recent chat from Bob"));
+
+        carol.connection.sendPlayerChatMessage(PlayerChatMessage.unsigned(bob.getUUID(), "hush"),
+                ChatType.bind(ChatType.MSG_COMMAND_INCOMING, bob));
+        List<ChatLog.Entry> afterMsg = ChatLog.from("Bob");
+        check("a /msg is logged as a private message to Carol", !afterMsg.isEmpty()
+                && afterMsg.get(0).where().equals("private message to Carol"));
+
+        command(alice, "admin");
+        press(alice, AdminHome.CHAT);
+        check("the recent chat button opens the chat page", gui(alice) instanceof RecentChatGui);
+        clearSeen();
+        press(alice, 0);
+        check("clicking a message on the chat page deletes it", !afterMsg.isEmpty() && afterMsg.get(0).deleted()
+                && deletesSent("Carol") == 1);
+        alice.closeContainer();
+        ChatLog.clear();
+    }
+
+    private int deletesSent(String player) {
+        int count = 0;
+        for (Object message : channels.get(player).outboundMessages()) {
+            if (message instanceof ClientboundDeleteChatPacket) count++;
+        }
+        return count;
+    }
+
+    private boolean deletedFor(String player, MessageSignature signature) {
+        for (Object message : channels.get(player).outboundMessages()) {
+            if (message instanceof ClientboundDeleteChatPacket delete && signature.equals(delete.messageSignature().fullSignature())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private ClientboundPlayerChatPacket chatPacket(String player, String text) {
+        ClientboundPlayerChatPacket found = null;
+        for (Object message : channels.get(player).outboundMessages()) {
+            if (message instanceof ClientboundPlayerChatPacket chat && chat.body().content().equals(text)) found = chat;
+        }
+        return found;
+    }
+
     private void restarts(ServerPlayer alice, ServerPlayer bob) {
         long[] now = {System.currentTimeMillis()};
         int[] stops = {0};

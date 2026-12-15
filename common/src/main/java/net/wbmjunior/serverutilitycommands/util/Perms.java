@@ -65,6 +65,7 @@ public final class Perms {
     public static final Node VANISH = node("vanish", 2, "/vanish and /v");
     public static final Node SOCIAL_SPY = node("socialspy", 2, "/socialspy");
     public static final Node MUTE = node("mute", 2, "/mute, /unmute and /mutelist");
+    public static final Node DELETE_CHAT = node("delchat", 2, "/delchat and /chatlog, to delete chat messages after they're sent");
     public static final Node WARN = node("warn", 2, "/warn, /warnings and /delwarn");
     public static final Node FREEZE = node("freeze", 2, "/freeze and /unfreeze");
     public static final Node WHOIS = node("whois", 2, "/whois");
