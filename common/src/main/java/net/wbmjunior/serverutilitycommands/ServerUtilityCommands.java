@@ -11,6 +11,7 @@ import net.wbmjunior.serverutilitycommands.command.GroupActionCommands;
 import net.wbmjunior.serverutilitycommands.command.GroupCommands;
 import net.wbmjunior.serverutilitycommands.command.HomeCommands;
 import net.wbmjunior.serverutilitycommands.command.InventoryCommands;
+import net.wbmjunior.serverutilitycommands.command.ChatCommands;
 import net.wbmjunior.serverutilitycommands.command.ModerationCommands;
 import net.wbmjunior.serverutilitycommands.command.PlayerAdminCommands;
 import net.wbmjunior.serverutilitycommands.command.PlayerCommands;
@@ -76,6 +77,7 @@ public final class ServerUtilityCommands {
         WarpCommands.register(dispatcher);
         InventoryCommands.register(dispatcher);
         ModerationCommands.register(dispatcher);
+        ChatCommands.register(dispatcher);
         PlayerAdminCommands.register(dispatcher);
         PlayerCommands.register(dispatcher);
         GroupCommands.register(dispatcher);

@@ -4,7 +4,10 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.PlayerChatMessage;
+import net.wbmjunior.serverutilitycommands.moderation.ChatLog;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.players.PlayerList;
@@ -20,7 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * A vanished player already "left" when they vanished, so their real leave message is skipped. Commands a
- * player types are read as that player, so this mod's permission nodes can ask a permissions mod.
+ * player types are read as that player, so this mod's permission nodes can ask a permissions mod. Every
+ * player chat message sent to this player is noted in the chat log, so staff can delete it later.
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin {
@@ -59,5 +63,10 @@ public abstract class ServerGamePacketListenerImplMixin {
         } finally {
             Perms.doneReading();
         }
+    }
+
+    @Inject(method = "sendPlayerChatMessage", at = @At("HEAD"))
+    private void serverutilitycommands$logChat(PlayerChatMessage message, ChatType.Bound type, CallbackInfo ci) {
+        ChatLog.record(player, message, type);
     }
 }

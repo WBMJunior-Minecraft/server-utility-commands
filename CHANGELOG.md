@@ -16,6 +16,7 @@
 - `/maintenance`: only staff and an allow list can join, everyone else is told why, and the server list shows a short message. It lasts through restarts (config section `maintenance`).
 - A Restarts and maintenance page in the `/admin` menu.
 - New permission nodes `restart` (level 4), `maintenance` (level 3) and `maintenance.join` (level 2).
+- `/delchat` deletes a player's chat messages from everyone's chat after they were sent, and `/chatlog` and a Recent chat page in `/admin` show recent messages with a Delete button on each. Signed messages disappear for everyone; unsigned ones disappear for players who also have this mod installed. New permission node `delchat` (level 2).
 
 ### Fixed
 - In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.

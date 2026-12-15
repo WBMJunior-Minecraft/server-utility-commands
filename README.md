@@ -36,6 +36,8 @@ Homes, teleport requests and server management commands for Minecraft 26.x, on F
 | `/admin [player]` | Opens the admin dashboard (see below), or one player's panel |
 | `/mute <players> [length] [reason]` | Stops players from chatting, using `/me` and sending `/msg`. Length like `30m`, `2h`, `1d` or `1h30m`; leave it out (or use `perm`) for no end. Works on offline players and lasts through restarts |
 | `/unmute <players>` / `/mutelist` | Lifts a mute, or lists everyone muted with an Unmute button |
+| `/delchat <player> [count\|all]` | Deletes a player's newest chat message (or the last few, or all of them) from everyone's chat. See [Deleting chat](#deleting-chat) |
+| `/chatlog [player]` | Shows recent chat, or one player's, with a Delete button on each message |
 | `/warn <players> <reason>` | Gives a warning, kept on record |
 | `/warnings <player>` / `/delwarn <player> <number>` | Lists a player's warnings, or deletes one |
 | `/freeze <players>` / `/unfreeze <players>` | Holds players in place until unfrozen, even across log-outs |
@@ -114,12 +116,21 @@ A game night might go like this:
 - **Server status:** ticks per second, milliseconds per tick, memory, players and uptime, updated every second.
 - **Players:** every online player as their head. Clicking one opens their panel, with buttons to teleport to them or bring them over, open their inventory or ender chest, heal, feed, switch game mode, toggle flight and god mode, freeze, mute (left click 10 minutes, right click 1 hour, shift-click no end) or unmute, and start a warn, kick, ban or nickname in chat.
 - **Muted players:** everyone muted, online or not; click to unmute.
+- **Recent chat:** the newest messages; click one to delete it from everyone's chat, or shift-click to delete everything that player said recently.
 - **Warps:** click to teleport; shift-click to delete.
 - **Groups and events:** everyone, the non-operators and each saved group. A group's panel brings them to you, sends them to spawn, freezes or unfreezes, heals, feeds, mutes (left click 10 minutes, right click 1 hour) or unmutes, switches game mode, turns PvP or flight on or off, starts a countdown, and starts an announcement, message or `/each` in chat. A Split button shuffles the non-operators into two teams (right click for four).
 - **Restarts and maintenance:** restart in 1, 5 or 15 minutes or at a time you type, cancel a restart, turn maintenance on or off with the default or your own message, and manage its allow list.
 - **World:** day, night, clear weather, rain and thunder, and a broadcast button.
 
 Requests expire after 60 seconds, or when either player leaves. Player data (homes, warnings, nickname, freeze, PvP, first and last seen) is saved in `world/serverutilitycommands/players/<uuid>.json`, and spawn, warps, mutes, groups and maintenance mode in `world/serverutilitycommands/server.json`.
+
+### Deleting chat
+
+When a message gets past the chat filters, staff can take it back out of everyone's chat: `/delchat Bob` removes Bob's newest message, `/delchat Bob 3` Bob's last three and `/delchat Bob all` everything Bob said recently. `/chatlog` and the Recent chat page in `/admin` show the newest messages with a Delete button on each, which helps when the bad one isn't the newest. Chat, `/me`, `/msg` and team messages can all be deleted. Each deletion is written to the server log, and other staff are told who deleted what.
+
+On a normal online-mode server, players' messages are signed, and the game itself can remove a signed message from every player's screen, so players don't need this mod. It shows as "This chat message has been deleted by the server". Players who install Server Utility Commands themselves also lose messages that weren't signed, which happens on offline-mode servers and with mods that strip chat signatures; players without it keep seeing those. On an offline-mode server, `/me` and `/msg` arrive without any sender attached and can't be deleted.
+
+The last 200 messages are kept in memory only and are gone after a restart. The node is `delchat`, level 2 by default.
 
 ## World Prune
 

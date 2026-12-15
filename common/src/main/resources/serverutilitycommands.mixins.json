@@ -22,6 +22,9 @@
     "ServerPlayerMixin",
     "TrackedEntityInvoker"
   ],
+  "client": [
+    "ChatListenerMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   },
