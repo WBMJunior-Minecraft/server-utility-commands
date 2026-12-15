@@ -93,6 +93,11 @@ public final class Config {
         public int everyHours = 0;
         /** Minutes before a restart when players are warned in chat. The last 10 seconds also count down on screen. */
         public List<Integer> warnMinutes = new ArrayList<>(List.of(15, 5, 1));
+        /**
+         * Set to true if your host or service starts the server again whenever it stops. Restarts are only
+         * offered when something will bring the server back: this, or the start script from the README.
+         */
+        public boolean hostStartsServerAgain = false;
         /** What players see when they're disconnected for the restart. */
         public String kickMessage = "The server is restarting. Come back in a minute!";
     }

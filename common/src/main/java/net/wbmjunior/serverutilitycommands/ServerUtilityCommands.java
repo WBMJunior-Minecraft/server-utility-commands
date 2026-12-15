@@ -92,6 +92,7 @@ public final class ServerUtilityCommands {
         PlayerDataStore.open(server);
         ServerDataStore.open(server);
         net.wbmjunior.serverutilitycommands.server.Maintenance.onServerStarted(server);
+        net.wbmjunior.serverutilitycommands.server.Restarts.onServerStarted(server);
         if (SelfTest.enabled()) SelfTest.run(server);
     }
 

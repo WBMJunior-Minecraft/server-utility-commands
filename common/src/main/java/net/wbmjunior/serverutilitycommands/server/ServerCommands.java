@@ -54,7 +54,8 @@ public final class ServerCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("restart").requires(Perms.require(Perms.RESTART))
+        // Only there when something will start the server again; otherwise it would just stop it.
+        dispatcher.register(Commands.literal("restart").requires(Perms.require(Perms.RESTART, Restarts::available))
                 .executes(ServerCommands::restartStatus)
                 .then(Commands.literal("in").then(Commands.argument("wait", Args.word()).suggests(WAITS)
                         .executes(ServerCommands::restartIn)))
