@@ -281,8 +281,10 @@ final class CommandSelfTest {
         command(alice, "god Frank on");
         check("fly and god are remembered", PlayerDataStore.get(frank.getUUID()).flight() && PlayerDataStore.get(frank.getUUID()).god());
 
+        clearSeen();
         ServerPlayer respawned = server.getPlayerList().respawn(frank, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
         check("flight lasts through death", respawned.getAbilities().mayfly);
+        check("the client is told it can fly after the respawn, not before", flightSentAfterRespawn("Frank"));
         check("god mode lasts through death", respawned.getAbilities().invulnerable);
 
         respawned.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
@@ -307,6 +309,22 @@ final class CommandSelfTest {
         again.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         check("back in survival, Frank can't fly", !again.getAbilities().mayfly);
         server.getPlayerList().remove(again);
+    }
+
+    /** Whether the last abilities packet came after the respawn packet and lets the player fly. */
+    private boolean flightSentAfterRespawn(String player) {
+        boolean respawnSeen = false;
+        Boolean canFlyAfter = null;
+        for (Object message : channels.get(player).outboundMessages()) {
+            if (message instanceof net.minecraft.network.protocol.game.ClientboundRespawnPacket) {
+                respawnSeen = true;
+                canFlyAfter = null;
+            }
+            if (respawnSeen && message instanceof net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket abilities) {
+                canFlyAfter = abilities.canFly();
+            }
+        }
+        return respawnSeen && Boolean.TRUE.equals(canFlyAfter);
     }
 
     /** Long /announce text wraps onto the subtitle and action bar instead of running off the screen. */
