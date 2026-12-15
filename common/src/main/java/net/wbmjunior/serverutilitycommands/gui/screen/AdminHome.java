@@ -74,8 +74,8 @@ public final class AdminHome extends Gui {
         }
         if (Perms.has(viewer, Perms.RESTART) || Perms.has(viewer, Perms.MAINTENANCE)) {
             Restarts.Next next = Restarts.next();
-            set(SERVER, Icon.of(Items.REPEATER, "Restarts and maintenance")
-                    .line(next == null ? "No restart is coming" : next.describe())
+            set(SERVER, Icon.of(Items.REPEATER, Restarts.available() ? "Restarts and maintenance" : "Maintenance")
+                    .line(!Restarts.available() ? "Restarts are off" : next == null ? "No restart is coming" : next.describe())
                     .line(Maintenance.isOn() ? "Maintenance mode is on" : "Maintenance mode is off",
                             Maintenance.isOn() ? ChatFormatting.RED : ChatFormatting.GRAY).blank()
                     .hint("Click to open"), c -> show(new ServerControlGui(viewer)));

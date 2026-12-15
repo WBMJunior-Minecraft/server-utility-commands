@@ -677,9 +677,38 @@ final class CommandSelfTest {
         int[] stops = {0};
         var realClock = Restarts.clock;
         var realStopper = Restarts.stopper;
+        var realStartsAgain = Restarts.startsAgain;
         Restarts.clock = () -> now[0];
         Restarts.stopper = s -> stops[0]++;
         try {
+            // With nothing to start the server again, restarting would only stop it, so it isn't offered.
+            Restarts.startsAgain = () -> false;
+            check("restarts are off on a server nothing starts again", !Restarts.available());
+            clearSeen();
+            command(alice, "restart");
+            check("/restart isn't there when restarts are off", !saw("Alice", "No restart is coming"));
+            command(alice, "restart in 2m");
+            check("nothing restarts when restarts are off", Restarts.next() == null);
+            Config.get().restarts.everyHours = 1;
+            check("scheduled restarts don't run when restarts are off", Restarts.next() == null);
+            command(alice, "admin");
+            press(alice, AdminHome.SERVER);
+            check("the admin page says restarts are off instead of offering them", gui(alice) instanceof ServerControlGui
+                    && alice.containerMenu.slots.get(ServerControlGui.RESTART_5).getItem().isEmpty()
+                    && alice.containerMenu.slots.get(ServerControlGui.RESTART_TYPED).getItem().getHoverName().getString().contains("Restarts are off"));
+            alice.closeContainer();
+
+            Restarts.startsAgain = () -> true;
+            Restarts.Next comingUp = Restarts.next();
+            check("scheduled restarts run once restarts are on", comingUp != null && comingUp.reason() == Restarts.Reason.UPTIME);
+            Config.get().restarts.everyHours = 0;
+
+            Restarts.leaveMarker(server);
+            java.nio.file.Path marker = server.getServerDirectory().resolve(Restarts.MARKER);
+            check("a restart leaves a marker for the start script", java.nio.file.Files.exists(marker));
+            Restarts.onServerStarted(server);
+            check("the marker is cleared when the server starts", !java.nio.file.Files.exists(marker));
+
             clearSeen();
             command(alice, "restart");
             check("/restart says when no restart is coming", saw("Alice", "No restart is coming"));
@@ -746,6 +775,8 @@ final class CommandSelfTest {
         } finally {
             Restarts.clock = realClock;
             Restarts.stopper = realStopper;
+            Restarts.startsAgain = realStartsAgain;
+            Config.get().restarts.everyHours = 0;
             Restarts.clear();
         }
     }

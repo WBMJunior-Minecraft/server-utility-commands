@@ -38,16 +38,29 @@ public final class ServerControlGui extends Gui {
         Restarts.Next next = Restarts.next();
         MaintenanceState state = Maintenance.state();
 
-        Icon status = Icon.of(Items.CLOCK, Component.literal("Restarts and maintenance").withStyle(ChatFormatting.GOLD));
-        status.line(next == null ? "No restart is coming" : next.describe(), next == null ? ChatFormatting.GRAY : ChatFormatting.YELLOW);
+        boolean available = Restarts.available();
+        Icon status = Icon.of(Items.CLOCK, Component.literal(available ? "Restarts and maintenance" : "Maintenance").withStyle(ChatFormatting.GOLD));
         Config.Restarts settings = Config.get().restarts;
-        if (!settings.dailyAt.isEmpty()) status.line("Every day at " + String.join(", ", settings.dailyAt));
-        if (settings.everyHours > 0) status.line("After every " + settings.everyHours + " hours up");
-        if (settings.dailyAt.isEmpty() && settings.everyHours == 0) status.line("No regular restarts set in the config");
+        if (available) {
+            status.line(next == null ? "No restart is coming" : next.describe(), next == null ? ChatFormatting.GRAY : ChatFormatting.YELLOW);
+            if (!settings.dailyAt.isEmpty()) status.line("Every day at " + String.join(", ", settings.dailyAt));
+            if (settings.everyHours > 0) status.line("After every " + settings.everyHours + " hours up");
+            if (settings.dailyAt.isEmpty() && settings.everyHours == 0) status.line("No regular restarts set in the config");
+        }
         status.blank().line(state.on ? "Maintenance mode is on" : "Maintenance mode is off", state.on ? ChatFormatting.RED : ChatFormatting.GREEN);
         set(STATUS, status);
 
-        if (restarts) {
+        if (restarts && !available) {
+            set(RESTART_TYPED, Icon.of(Items.PAPER, Component.literal("Restarts are off").withStyle(ChatFormatting.GRAY))
+                    .line("Nothing would start the server again")
+                    .line("after it stops, so restarting would")
+                    .line("just leave it off.").blank()
+                    .line("To turn them on, start the server with")
+                    .line("the start script from the README, or set")
+                    .line("restarts.hostStartsServerAgain in the")
+                    .line("config if your host restarts it."));
+        }
+        if (restarts && available) {
             restartButton(RESTART_1, 1, Items.REDSTONE_TORCH);
             restartButton(RESTART_5, 5, Items.REPEATER);
             restartButton(RESTART_15, 15, Items.COMPARATOR);

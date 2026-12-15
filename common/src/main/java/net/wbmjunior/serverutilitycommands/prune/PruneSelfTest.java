@@ -149,6 +149,11 @@ public final class PruneSelfTest {
                         failures.add("prune: the scan made no plan");
                         yield finish();
                     }
+                    if (!contains(plan, key(2, 2))) {
+                        // This failed once on NeoForge and passed on the next run; say why it was kept next time.
+                        ServerUtilityCommands.LOG.info("SUC SELFTEST prune plan when the barely visited chunk was kept: {}; "
+                                + "that chunk loaded now: {}", plan, level.getChunkSource().getChunkNow(x0 + 2, z0 + 2) != null);
+                    }
                     check("scan picks the barely visited chunk", contains(plan, key(2, 2)));
                     check("scan keeps the long-visited chunk", !contains(plan, key(5, 2)) && plan.keptVisited() > 0);
                     check("scan keeps the chunk with a player's chest", !contains(plan, key(2, 5)) && plan.keptItems() > 0);

@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -136,6 +137,11 @@ public final class Perms {
         return Commands.hasPermission(new NodeCheck(node));
     }
 
+    /** Like {@link #require(Node)}, but the command is only there while {@code when} holds. */
+    public static Predicate<CommandSourceStack> require(Node node, BooleanSupplier when) {
+        return Commands.hasPermission(new NodeCheck(node, when));
+    }
+
     public static boolean has(CommandSourceStack source, Node node) {
         ServerPlayer player = source.getPlayer();
         if (player != null) return has(player, node);
@@ -187,8 +193,15 @@ public final class Perms {
      * {@link #test(PermissionSetSupplier)} with the whole source instead. {@link #check(PermissionSet)}
      * is the level-only fallback if anything else asks.
      */
-    public record NodeCheck(Node node) implements PermissionCheck {
+    public record NodeCheck(Node node, BooleanSupplier when) implements PermissionCheck {
+        private static final BooleanSupplier ALWAYS = () -> true;
+
+        public NodeCheck(Node node) {
+            this(node, ALWAYS);
+        }
+
         public boolean test(PermissionSetSupplier supplier) {
+            if (!when.getAsBoolean()) return false;
             if (supplier instanceof CommandSourceStack source) return has(source, node);
             // 26.4 reads commands with a context that only knows the op level; find who it is for.
             PermissionSet permissions = supplier.permissions();
@@ -199,7 +212,7 @@ public final class Perms {
 
         @Override
         public boolean check(PermissionSet permissions) {
-            return Config.get().enabled(node) && permissions.hasPermission(levelOf(node));
+            return when.getAsBoolean() && Config.get().enabled(node) && permissions.hasPermission(levelOf(node));
         }
 
         @Override

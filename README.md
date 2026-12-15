@@ -187,11 +187,36 @@ If the server runs [BlueMap](https://modrinth.com/plugin/bluemap), every plan is
 
 Restarts can also run on their own: set times of day in `restarts.dailyAt`, or a number of hours up in `restarts.everyHours`. Players get a chat warning 15, 5 and 1 minutes before (with a title at 1 minute), and a countdown on screen for the last 10 seconds. If World Prune is busy at that moment, the restart waits up to 10 minutes for it to finish.
 
-A restart saves the world and stops the server cleanly. Bringing it back up is the job of whatever starts it: most hosting panels restart a stopped server by themselves, and on your own machine a start script that loops does the same, for example:
+A restart saves the world and stops the server cleanly, and something else has to start it again, since a mod can't start a new server once it has stopped. So restarts are only offered when the server will come back. Without that, `/restart` isn't there, the restart buttons are replaced by a note, and scheduled restarts don't run. There are two ways to turn restarts on:
+
+- **On your own machine**, start the server with a script like the ones below. It tells the mod restarts are safe, starts the server again after a restart, and still stops for good after `/stop`. Swap the `java` line for your usual start command (for NeoForge that's usually `./run.sh nogui` or `run.bat nogui`).
+- **On a host or service that starts the server again whenever it stops**, set `restarts.hostStartsServerAgain` to `true` in the config. Check your host does this first, or a restart will leave the server off.
+
+`start.sh` (Linux and macOS):
 
 ```sh
-while true; do java -jar server.jar nogui; sleep 5; done
+#!/bin/sh
+export SUC_RESTART_SCRIPT=1
+while true; do
+  rm -f .suc-restarting
+  java -Xmx4G -jar server.jar nogui
+  [ -f .suc-restarting ] || break
+  sleep 3
+done
 ```
+
+`start.bat` (Windows):
+
+```bat
+@echo off
+set SUC_RESTART_SCRIPT=1
+:start
+del /q .suc-restarting 2>nul
+java -Xmx4G -jar server.jar nogui
+if exist .suc-restarting goto start
+```
+
+The server log says at startup whether restarts are on and why.
 
 Maintenance mode lasts through restarts. Staff means anyone with the `maintenance.join` node, operators by default. The `/admin` menu has a Restarts and maintenance page with buttons for all of this.
 
@@ -230,6 +255,7 @@ Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown
 | `restarts.dailyAt` | none | Times of day to restart, like `["04:00"]` or `["04:00", "16:00"]` |
 | `restarts.timeZone` | the server's | Time zone for `dailyAt`, like `"America/Chicago"` |
 | `restarts.everyHours` | 0 | Restart after this many hours up. 0 turns this off |
+| `restarts.hostStartsServerAgain` | false | Set to `true` if your host starts the server again whenever it stops. Restarts are only offered when this is on or the server was started with the README's start script |
 | `restarts.warnMinutes` | 15, 5, 1 | When players are warned before a restart |
 | `restarts.kickMessage` | The server is restarting. Come back in a minute! | What players see when the server stops |
 | `maintenance.defaultReason` | The server is down for maintenance. Please check back soon! | What players see when `/maintenance on` has no message |
