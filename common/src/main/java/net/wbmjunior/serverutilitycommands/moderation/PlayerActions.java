@@ -150,6 +150,14 @@ public final class PlayerActions {
         if (changed) player.onUpdateAbilities();
     }
 
+    /** Gives back /fly and /god and tells the client again, even if the server already had them right. */
+    public static void resendToggles(ServerPlayer player) {
+        if (player == null || !PlayerDataStore.isOpen()) return;
+        restoreToggles(player);
+        PlayerData data = PlayerDataStore.get(player.getUUID());
+        if (data.flight() || data.god()) player.onUpdateAbilities();
+    }
+
     private static boolean modeGivesFlight(ServerPlayer player) {
         return player.isCreative() || player.isSpectator();
     }

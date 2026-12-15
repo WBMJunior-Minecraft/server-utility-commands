@@ -16,6 +16,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.server.players.PlayerList;
 import net.wbmjunior.serverutilitycommands.server.Maintenance;
+import net.wbmjunior.serverutilitycommands.moderation.PlayerActions;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.net.SocketAddress;
@@ -91,5 +93,16 @@ public abstract class PlayerListMixin {
         for (ServerPlayer viewer : playerList.getPlayers()) {
             if (!Vanish.isHiddenFrom(player, viewer)) viewer.connection.send(packet);
         }
+    }
+
+    /**
+     * The game tells the client about the new player's abilities before it sends the respawn itself, and the
+     * client starts the new player with only what the game mode gives. So flight and god mode from /fly and
+     * /god are sent again once the respawn has gone out, or the client would think it can't fly.
+     */
+    @Inject(method = "respawn", at = @At("RETURN"))
+    private void serverutilitycommands$resendToggles(ServerPlayer old, boolean keepAll, Entity.RemovalReason reason,
+                                                     CallbackInfoReturnable<ServerPlayer> cir) {
+        PlayerActions.resendToggles(cir.getReturnValue());
     }
 }

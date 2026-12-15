@@ -20,6 +20,7 @@
 
 ### Fixed
 - In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
+- After dying with `/fly` on, players can fly again right away. The server kept their flight, but the game hadn't told their client.
 
 ### Changed
 - `/fly` and `/god` now last through deaths, game mode changes and logging out, until they're turned off.
