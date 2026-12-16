@@ -22,6 +22,8 @@
 ### Fixed
 - In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
 - After dying with `/fly` on, players can fly again right away. The server kept their flight, but the game hadn't told their client.
+- The chat menu opens on a right-click again. It was set to the old mouse button number, so in 26.3 and 26.4 it opened on a left-click instead.
+- The server log now says when restarts are off and why, so a missing `/restart` is easier to explain.
 
 ### Changed
 - `/fly` and `/god` now last through deaths, game mode changes and logging out, until they're turned off.
