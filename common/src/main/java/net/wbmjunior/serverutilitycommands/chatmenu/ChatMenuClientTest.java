@@ -1,5 +1,6 @@
 package net.wbmjunior.serverutilitycommands.chatmenu;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -58,10 +59,10 @@ public final class ChatMenuClientTest {
                 && !ChatMenuClient.isOpen() && ClientChat.screen() == screen);
         screen.mouseClicked(rightClick(at), false);
         double[] cancel = ChatMenuClient.rowCenter(1);
-        screen.mouseClicked(new MouseButtonEvent(cancel[0], cancel[1], new MouseButtonInfo(0, 0)), false);
+        screen.mouseClicked(new MouseButtonEvent(cancel[0], cancel[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
         check("Cancel closes the menu", !ChatMenuClient.isOpen());
         screen.mouseClicked(rightClick(at), false);
-        screen.mouseClicked(new MouseButtonEvent(2, 2, new MouseButtonInfo(0, 0)), false);
+        screen.mouseClicked(new MouseButtonEvent(2, 2, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
         check("clicking away closes the menu", !ChatMenuClient.isOpen());
         ChatMenuClient.receive(List.of());
         check("no menu once the server allows no actions", !screen.mouseClicked(rightClick(at), false)
@@ -69,6 +70,23 @@ public final class ChatMenuClientTest {
         ChatMenuClient.testing = false;
         ServerUtilityCommands.LOG.info(failures == 0 ? "SUC CLIENTTEST PASSED" : "SUC CLIENTTEST FAILED ({} checks)", failures);
         return failures;
+    }
+
+    /** For real mouse presses: where the newest chat line is, in window pixels. */
+    public static double[] newestLineInWindow() {
+        double[] at = ChatMenuClient.newestLine();
+        double scale = Minecraft.getInstance().getWindow().getGuiScale();
+        return new double[] {at[0] * scale, at[1] * scale};
+    }
+
+    public static boolean menuOpen() {
+        return ChatMenuClient.isOpen();
+    }
+
+    /** Lets the menu open again after run() switched the actions off. */
+    public static void allowAll() {
+        ChatMenuClient.testing = true;
+        ChatMenuClient.receive(List.of(ChatMenu.DELETE, ChatMenu.MUTE));
     }
 
     /** Step three: opens the menu on the newest line again, for a screenshot. */
@@ -88,7 +106,7 @@ public final class ChatMenuClientTest {
     }
 
     private static MouseButtonEvent rightClick(double[] at) {
-        return new MouseButtonEvent(at[0], at[1], new MouseButtonInfo(1, 0));
+        return new MouseButtonEvent(at[0], at[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, 0));
     }
 
     private static void check(String what, boolean ok) {

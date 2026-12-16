@@ -1,6 +1,7 @@
 package net.wbmjunior.serverutilitycommands.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -29,9 +30,11 @@ public abstract class ChatScreenMixin {
         ChatMenuClient.draw(graphics);
     }
 
+    // The button numbers changed in 26.3 (right was 1, now 3), and the constant follows the version
+    // each jar is built for.
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 0)
     private void serverutilitycommands$click(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (ChatMenuClient.click(event.x(), event.y(), event.button() == 1, input)) cir.setReturnValue(true);
+        if (ChatMenuClient.click(event.x(), event.y(), event.button() == InputConstants.MOUSE_BUTTON_RIGHT, input)) cir.setReturnValue(true);
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true, require = 0)

@@ -119,6 +119,9 @@ public final class Restarts {
         } else if (scheduled) {
             ServerUtilityCommands.LOG.warn("Scheduled restarts are set in the config but won't run: nothing would start the server "
                     + "again. Use the start script from the README, or set restarts.hostStartsServerAgain if your host restarts it.");
+        } else {
+            ServerUtilityCommands.LOG.info("Restarts are off, so /restart isn't offered: {} isn't set and restarts.hostStartsServerAgain "
+                    + "is false. Use the start script from the README to turn them on.", SCRIPT_VARIABLE);
         }
     }
 

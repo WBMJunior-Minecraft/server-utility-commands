@@ -49,8 +49,9 @@ sourceSets.configureEach {
 }
 
 // A client game test that opens a real game window in a fresh world and works the right-click chat
-// menu. Run it with :fabric:runClientGameTest. It isn't part of the mod's jar.
-fabricApi {
+// menu. Run it with :fabric:runClientGameTest -Pmc=26.4. It isn't part of the mod's jar, and it's only
+// set up for the newest version, which is the one tested by hand.
+if (minecraft_version == '26.4') fabricApi {
     configureTests {
         createSourceSet = true
         modId = "${mod_id}-test"
