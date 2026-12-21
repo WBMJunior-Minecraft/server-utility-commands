@@ -67,6 +67,8 @@ public final class ChatMenuClientTest {
         ChatMenuClient.receive(List.of());
         check("no menu once the server allows no actions", !screen.mouseClicked(rightClick(at), false)
                 && !ChatMenuClient.isOpen());
+        mapMixin("Xaero's World Map", "xaero.map.gui.GuiMap");
+        mapMixin("VoxelMap", "com.mamiyaotaru.voxelmap.persistent.GuiPersistentMap");
         ChatMenuClient.testing = false;
         ServerUtilityCommands.LOG.info(failures == 0 ? "SUC CLIENTTEST PASSED" : "SUC CLIENTTEST FAILED ({} checks)", failures);
         return failures;
@@ -107,6 +109,23 @@ public final class ChatMenuClientTest {
 
     private static MouseButtonEvent rightClick(double[] at) {
         return new MouseButtonEvent(at[0], at[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, 0));
+    }
+
+    /** With the map mod installed, its World Prune menu mixin is in its map screen. Without it, nothing is looked up. */
+    private static void mapMixin(String mod, String className) {
+        if (!net.wbmjunior.serverutilitycommands.compat.OptionalMixins.present(className.replace('.', '/') + ".class")) {
+            ServerUtilityCommands.LOG.info("SUC CLIENTTEST skipping the {} menu: it isn't installed", mod);
+            return;
+        }
+        boolean mixed = false;
+        try {
+            for (java.lang.reflect.Method m : Class.forName(className).getDeclaredMethods()) {
+                if (m.getName().contains("serverutilitycommands$")) mixed = true;
+            }
+        } catch (ClassNotFoundException e) {
+            // Reported by the check below.
+        }
+        check("the World Prune entries are added to " + mod + "'s map menu", mixed);
     }
 
     private static void check(String what, boolean ok) {
