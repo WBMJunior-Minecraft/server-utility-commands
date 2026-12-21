@@ -3,9 +3,7 @@
   "minVersion": "0.8",
   "package": "net.wbmjunior.serverutilitycommands.compat.voxelmap.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": [
-    "GuiPersistentMapMixin"
-  ],
+  "plugin": "net.wbmjunior.serverutilitycommands.compat.OptionalMixins",
   "injectors": {
     "defaultRequire": 0
   }

@@ -50,6 +50,8 @@ import net.wbmjunior.serverutilitycommands.data.Mute;
 import net.wbmjunior.serverutilitycommands.data.PlayerDataStore;
 import net.wbmjunior.serverutilitycommands.data.ServerDataStore;
 import net.wbmjunior.serverutilitycommands.data.StoredLocation;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.scores.ScoreHolder;
 import net.wbmjunior.serverutilitycommands.gui.Gui;
 import net.wbmjunior.serverutilitycommands.gui.GuiMenu;
 import net.wbmjunior.serverutilitycommands.gui.screen.AdminHome;
@@ -187,6 +189,7 @@ final class CommandSelfTest {
         moderation(alice, bob, carol);
         playerCommands(alice, bob, carol);
         groups(alice, bob, carol);
+        selectors(alice, bob, carol);
         tabCompletion(alice, bob);
         adminMenus(alice, bob);
         deleteChat(alice, bob, carol);
@@ -540,6 +543,87 @@ final class CommandSelfTest {
     private boolean sawTitle(String player, String text) {
         for (Object message : channels.get(player).outboundMessages()) {
             if (message instanceof ClientboundSetTitleTextPacket title && title.text().getString().contains(text)) return true;
+        }
+        return false;
+    }
+
+    /** Every command that takes players, read with every kind of selector, and SUC lists in vanilla commands. */
+    private void selectors(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {
+        command(alice, "group create sel Bob,Carol");
+        List<String> kinds = List.of("@s", "@p", "@a", "@r", "@n", "@e[type=player]", "@a[name=Bob]", "Bob", "Bob,Carol",
+                "#sel", "#all,!Alice", "Bob,@a[name=Carol]");
+        List<String> listCommands = List.of("heal {}", "feed {}", "fly {}", "god {}", "mute {}", "mute {} 10m spam", "unmute {}",
+                "warn {} spam", "freeze {}", "unfreeze {}", "bring {}", "send {} warp shop", "send {} player Bob",
+                "gm creative {}", "pvp on {}", "pvp off {}", "notify {} hi", "announce {} hi", "countdown 5 {}", "each {} say hi",
+                "group add sel {}", "group set sel {}", "group remove sel {}", "group split {} 2 squad", "group pick {} 1 it",
+                "warnings {}", "delwarn {} 1", "whois {}", "seen {}");
+        List<String> refused = new ArrayList<>();
+        for (String template : listCommands) {
+            for (String kind : kinds) {
+                String input = template.replace("{}", kind);
+                if (!parses(alice, input)) refused.add(input);
+            }
+        }
+        check("every SUC command that takes players reads every kind of selector"
+                + (refused.isEmpty() ? "" : " (refused: " + String.join("; ", refused) + ")"), refused.isEmpty());
+        check("@s picks yourself in a player list", picked(alice, "@s") == 1);
+        check("@e[type=player] picks only the players", picked(alice, "@e[type=player]") == 3);
+
+        alice.getFoodData().setFoodLevel(4);
+        command(alice, "feed @s");
+        check("/feed @s feeds yourself", alice.getFoodData().getFoodLevel() == 20);
+        bob.getFoodData().setFoodLevel(4);
+        command(alice, "feed @e[type=player,name=Bob]");
+        check("/feed takes a selector that could pick mobs and feeds the player it finds", bob.getFoodData().getFoodLevel() == 20);
+        command(alice, "whois @s");
+        check("/whois @s works", !sawFailure("Alice"));
+
+        // SUC lists in vanilla commands
+        int bobBread = bread(bob), carolBread = bread(carol), aliceBread = bread(alice);
+        command(alice, "give #sel bread 2");
+        check("/give takes a # group", bread(bob) == bobBread + 2 && bread(carol) == carolBread + 2 && bread(alice) == aliceBread);
+        command(alice, "give Bob,Carol bread 1");
+        check("/give takes a comma list", bread(bob) == bobBread + 3 && bread(carol) == carolBread + 3);
+        command(alice, "effect give #all,!Alice minecraft:speed 30");
+        check("/effect takes a list with someone left out", bob.hasEffect(MobEffects.SPEED) && carol.hasEffect(MobEffects.SPEED)
+                && !alice.hasEffect(MobEffects.SPEED));
+        command(alice, "effect clear #all");
+        moveBy(bob, 7, 0);
+        moveBy(carol, -7, 0);
+        command(alice, "tp #sel Alice");
+        check("/tp takes a # group", near(bob, StoredLocation.of(alice)) && near(carol, StoredLocation.of(alice)));
+        check("a group can't go where a command wants one player", !parses(alice, "tp Alice #sel"));
+        check("#random works where a command wants one player", parses(alice, "tp Alice #random"));
+        command(alice, "msg #sel group hello");
+        check("/msg reaches a # group", saw("Bob", "group hello") && saw("Carol", "group hello"));
+        command(bob, "msg #all sneaky hello");
+        check("a non-operator can't use lists in vanilla commands", !saw("Carol", "sneaky hello"));
+        command(alice, "execute as #sel run tag @s add sel_tagged");
+        check("/execute as takes a # group", bob.entityTags().contains("sel_tagged") && carol.entityTags().contains("sel_tagged")
+                && !alice.entityTags().contains("sel_tagged"));
+        command(alice, "tag @a remove sel_tagged");
+
+        // What vanilla already read stays the same.
+        serverCommand("scoreboard objectives add suctest dummy");
+        serverCommand("scoreboard players set #counter suctest 5");
+        var objective = server.getScoreboard().getObjective("suctest");
+        check("# scoreboard names in datapacks still work",
+                objective != null && server.getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly("#counter"), objective).get() == 5);
+        serverCommand("scoreboard objectives remove suctest");
+        check("a selector in /say is still read as before", parses(alice, "say hi @a, welcome"));
+        command(alice, "group delete sel");
+    }
+
+    private boolean parses(ServerPlayer player, String input) {
+        return net.wbmjunior.serverutilitycommands.compat.Suggestions.parses(player.createCommandSourceStack(), input);
+    }
+
+    private boolean sawFailure(String player) {
+        for (Object message : channels.get(player).outboundMessages()) {
+            if (message instanceof ClientboundSystemChatPacket chat) {
+                String text = chat.content().getString();
+                if (text.contains("Only players may be affected") || text.contains("Name one player")) return true;
+            }
         }
         return false;
     }

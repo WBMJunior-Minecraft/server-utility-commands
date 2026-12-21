@@ -3,9 +3,7 @@
   "minVersion": "0.8",
   "package": "net.wbmjunior.serverutilitycommands.compat.xaero.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": [
-    "GuiMapMixin"
-  ],
+  "plugin": "net.wbmjunior.serverutilitycommands.compat.OptionalMixins",
   "injectors": {
     "defaultRequire": 0
   }

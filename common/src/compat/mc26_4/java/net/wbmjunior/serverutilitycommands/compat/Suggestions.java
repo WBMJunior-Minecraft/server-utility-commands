@@ -42,6 +42,16 @@ public final class Suggestions {
                 .computeSuggestions();
     }
 
+    /** Whether the game reads the whole text (without the slash) as a command this source could run. */
+    public static boolean parses(CommandSourceStack source, String input) {
+        try {
+            source.getServer().getCommands().parseBox().parse(input, net.minecraft.commands.ParseContext.of(source)).unpack();
+            return true;
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return false;
+        }
+    }
+
     @FunctionalInterface
     public interface Source {
         CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(

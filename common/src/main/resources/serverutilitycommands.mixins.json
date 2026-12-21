@@ -8,6 +8,8 @@
     "ChunkMapPruneAccessor",
     "CommandsMixin",
     "EntityManagerAccessor",
+    "EntitySelectorMixin",
+    "EntitySelectorParserMixin",
     "EntityStorageAccessor",
     "MinecraftServerAccessor",
     "MsgCommandMixin",
