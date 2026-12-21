@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Player lists and groups work in vanilla commands and other mods' commands that take players, like `/give #red bread 4` or `/tp Bob,Carol ~ ~ ~`. Only operators, command blocks and functions can use them, and anything the game could already read is read as before.
 - World Prune (`/prune`): removes chunks players barely visited, so the save shrinks and the land regenerates fresh. Every removal is previewed first, needs a confirmation, and is backed up so `/prune undo` can put it back. Chunks near spawn, warps, homes, players and protected areas stay, along with chunks people spent time in or left signs or items in.
 - Protected areas for World Prune: `/prune protect add`, `remove` and `list`.
 - `/prune here` previews a removal around you, with red lines on the ground around the chunks that would go (`/prune outline` turns them off).
@@ -20,6 +21,7 @@
 - A right-click menu in chat for staff who also install the mod on their own game: delete that message, delete the player's recent messages, mute for a set time, warn, kick or open their `/admin` page. It lists only what the staff member is allowed to do, the server checks each action again, and kick and mute ask to confirm. Servers still work with vanilla clients.
 
 ### Fixed
+- Player lists take every selector the game has. `/feed @s` and the like were refused with a message about mobs, as were `@n` and `@e[type=player]`, in every command that takes players, and in `/warnings`, `/delwarn`, `/whois` and `/seen`.
 - In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
 - After dying with `/fly` on, players can fly again right away. The server kept their flight, but the game hadn't told their client.
 - The chat menu opens on a right-click again. It was set to the old mouse button number, so in 26.3 and 26.4 it opened on a left-click instead.

@@ -20,6 +20,13 @@ public final class Suggestions {
         return dispatcher.getCompletionSuggestions(dispatcher.parse(input, source));
     }
 
+    /** Whether the game reads the whole text (without the slash) as a command this source could run. */
+    public static boolean parses(CommandSourceStack source, String input) {
+        var parse = source.getServer().getCommands().getDispatcher().parse(input, source);
+        return !parse.getReader().canRead() && parse.getExceptions().isEmpty()
+                && com.mojang.brigadier.context.ContextChain.tryFlatten(parse.getContext().build(input)).isPresent();
+    }
+
     @FunctionalInterface
     public interface Source {
         CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(

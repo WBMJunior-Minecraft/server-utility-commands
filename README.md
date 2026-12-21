@@ -65,9 +65,11 @@ Every operator command that takes `<players>` takes a list, written with commas 
 | `#world:the_nether` | players in a world (`overworld`, `the_nether`, `the_end` or a modded one) |
 | `#team:blue` | players on a scoreboard team |
 | `#random:3` | 3 random players from the rest of the list; on its own, from everyone online |
-| `@a[distance=..10]` | any vanilla selector that picks players |
+| `@a[distance=..10]`, `@s`, `@p` | any vanilla selector; selectors that can pick mobs, like `@e`, keep only the players |
 
 Tab completion offers names, groups and the built-in lists, and continues after a comma or `!`. A selector has to be the last entry in a list (`Bob,@a[team=red]` works, `@a,!Bob` doesn't), so use `#all,!Bob` to leave someone out. Saved groups keep offline members: mutes and warnings reach them, and other commands skip them and say how many were left out.
+
+The same lists work in vanilla commands and other mods' commands that take players, like `/give #red bread 4`, `/tp Bob,Carol ~ ~ ~`, `/effect give #all,!Bob speed` or `/execute as #red run ...`. A list there starts with `#` or has a comma; anything else is read by the game as before, so existing commands, functions and command blocks don't change, and `#` names in `/scoreboard` stay scoreboard names. Lists count as selectors, so only operators, command blocks and functions can use them. Where a command wants one player, a list only works if it always picks one, like `#random`. Players without the mod on their game may see the list underlined in red while typing; the command still works, and vanilla tab completion doesn't offer groups there.
 
 | Command | What it does |
 | --- | --- |

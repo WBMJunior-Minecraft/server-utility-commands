@@ -10,13 +10,15 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.arguments.ScoreHolderArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.commands.arguments.selector.EntitySelectorParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
@@ -43,9 +45,11 @@ import java.util.concurrent.ThreadLocalRandom;
  *   <li>a vanilla selector such as {@code @a[team=red]}</li>
  *   <li>{@code !} before any of these takes those players out again</li>
  * </ul>
- * The argument is the game's own player-name argument, which vanilla clients understand and which reads
- * everything up to the next space, so commas, # and ! reach the server untouched. The game can only read
- * a selector at the very start when nothing follows it, so in a list a selector goes after another entry.
+ * The argument is the game's own scoreboard-holder argument, which vanilla clients understand and which
+ * reads everything up to the next space, so commas, # and ! reach the server untouched. It also takes every
+ * selector the game has, @s included. The game can only read a selector at the very start when nothing
+ * follows it, so in a list a selector goes after another entry.
+ * <p>The same lists work in vanilla commands like /give and /tp; see {@link GroupSelector}.
  */
 public final class Targets {
     /** One player picked by a list. player is null when they're offline. */
@@ -78,9 +82,17 @@ public final class Targets {
 
     private Targets() {}
 
-    /** A player-list argument with tab completion for names, groups and the built-in lists. */
+    /**
+     * A player-list argument with tab completion for names, groups and the built-in lists. It used to be the
+     * game's player-name argument, but that one refuses @s, @n and @e[type=player].
+     */
     public static RequiredArgumentBuilder<CommandSourceStack, ?> argument(String name) {
-        return Commands.argument(name, GameProfileArgument.gameProfile()).suggests(SUGGEST);
+        return Commands.argument(name, ScoreHolderArgument.scoreHolders()).suggests(SUGGEST);
+    }
+
+    /** Whether a command source may use selectors, which player lists count as. */
+    public static boolean canUseSelectors(CommandSourceStack source) {
+        return source.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS);
     }
 
     /** The players a list argument picked. Online-only: offline group members are skipped and counted. */
@@ -166,8 +178,11 @@ public final class Targets {
             StringReader reader = new StringReader(entry);
             EntitySelector selector = new EntitySelectorParser(reader, true).parse();
             if (reader.canRead()) throw error("Couldn't read %s as a selector", entry);
-            if (selector.includesEntities()) throw error("%s can pick mobs; only players work here", entry);
-            for (ServerPlayer p : selector.findPlayers(source)) into.putIfAbsent(p.getUUID(), of(p));
+            // Selectors that can pick mobs, like @s, @n or @e[type=player], keep only the players they find.
+            List<? extends Entity> found = selector.includesEntities() ? selector.findEntities(source) : selector.findPlayers(source);
+            for (Entity e : found) {
+                if (e instanceof ServerPlayer p) into.putIfAbsent(p.getUUID(), of(p));
+            }
             return;
         }
         if (entry.startsWith("#")) {

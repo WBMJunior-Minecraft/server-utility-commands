@@ -6,7 +6,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
@@ -57,10 +56,10 @@ public final class PlayerAdminCommands {
                         .then(Commands.argument("reason", Args.greedy())
                                 .executes(PlayerAdminCommands::warn))));
         dispatcher.register(Commands.literal("warnings").requires(Perms.require(Perms.WARN))
-                .then(Commands.argument("player", GameProfileArgument.gameProfile())
+                .then(Targets.argument("player")
                         .executes(PlayerAdminCommands::warnings)));
         dispatcher.register(Commands.literal("delwarn").requires(Perms.require(Perms.WARN))
-                .then(Commands.argument("player", GameProfileArgument.gameProfile())
+                .then(Targets.argument("player")
                         .then(Commands.argument("number", Args.word())
                                 .executes(PlayerAdminCommands::delWarn))));
 
@@ -72,10 +71,10 @@ public final class PlayerAdminCommands {
                         .executes(ctx -> freeze(ctx, false))));
 
         dispatcher.register(Commands.literal("whois").requires(Perms.require(Perms.WHOIS))
-                .then(Commands.argument("player", GameProfileArgument.gameProfile())
+                .then(Targets.argument("player")
                         .executes(PlayerAdminCommands::whois)));
         dispatcher.register(Commands.literal("seen").requires(Perms.require(Perms.SEEN))
-                .then(Commands.argument("player", GameProfileArgument.gameProfile())
+                .then(Targets.argument("player")
                         .executes(PlayerAdminCommands::seen)));
     }
 
@@ -165,12 +164,13 @@ public final class PlayerAdminCommands {
     }
 
     private static NameAndId onePlayer(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        Collection<NameAndId> players = GameProfileArgument.getGameProfiles(ctx, "player");
+        Targets.Picked players = Targets.anyone(ctx, "player");
         if (players.size() != 1) {
             ctx.getSource().sendFailure(Messages.error("Name one player"));
             return null;
         }
-        return players.iterator().next();
+        Targets.Target player = players.targets().getFirst();
+        return new NameAndId(player.id(), player.name());
     }
 
     private static int warnings(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
