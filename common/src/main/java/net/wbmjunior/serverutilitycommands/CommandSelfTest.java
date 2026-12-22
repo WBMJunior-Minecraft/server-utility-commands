@@ -191,6 +191,7 @@ final class CommandSelfTest {
         playerCommands(alice, bob, carol);
         groups(alice, bob, carol);
         selectors(alice, bob, carol);
+        bugHunt(alice, bob, carol);
         tabCompletion(alice, bob);
         adminMenus(alice, bob);
         deleteChat(alice, bob, carol);
@@ -624,6 +625,82 @@ final class CommandSelfTest {
         check("a non-operator isn't offered groups in vanilla commands",
                 completions(bob, "msg #").stream().noneMatch(c -> c.startsWith("#")) && offers(bob, "msg ", "Alice"));
         command(alice, "group delete sel");
+    }
+
+    /** Bugs found in the Dec 22 bug hunt, each reproduced here before it was fixed. */
+    private void bugHunt(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {
+        // An unreadable data file must survive: it used to be replaced by an empty one on the next save.
+        try {
+            java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("suc-json");
+            java.nio.file.Path file = dir.resolve("server.json");
+            java.nio.file.Files.writeString(file, "{ \"warps\": { \"shop\": ");
+            net.wbmjunior.serverutilitycommands.data.ServerData read = net.wbmjunior.serverutilitycommands.util.JsonFiles.read(
+                    file, net.wbmjunior.serverutilitycommands.data.ServerData.class, net.wbmjunior.serverutilitycommands.data.ServerData::new);
+            net.wbmjunior.serverutilitycommands.util.JsonFiles.write(file, read);
+            boolean kept;
+            try (var files = java.nio.file.Files.list(dir)) {
+                kept = files.anyMatch(f -> {
+                    try {
+                        return f.getFileName().toString().startsWith("server.json.unreadable")
+                                && java.nio.file.Files.readString(f).contains("\"shop\"");
+                    } catch (java.io.IOException e) {
+                        return false;
+                    }
+                });
+            }
+            check("an unreadable data file is kept aside, not overwritten on the next save", kept);
+        } catch (java.io.IOException e) {
+            check("an unreadable data file is kept aside (couldn't set up: " + e.getMessage() + ")", false);
+        }
+
+        // /rtp used to turn down any spot with grass, flowers or snow on the ground.
+        int x = 3000, z = 3000;
+        level.getChunk(x >> 4, z >> 4);
+        int y = level.getMaxY() - 20;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dy = level.getMinY() + 1; dy < y; dy++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x + dx, dy, z + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                for (int dy = y; dy < y + 4; dy++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x + dx, dy, z + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+        }
+        level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y - 1, z), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState());
+        check("/rtp accepts a spot with grass on the ground", net.wbmjunior.serverutilitycommands.command.PlayerCommands.safeSpot(level, x, z) != null);
+        level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.WATER.defaultBlockState());
+        check("/rtp still turns down water", net.wbmjunior.serverutilitycommands.command.PlayerCommands.safeSpot(level, x, z) == null);
+        level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x, y + 1, z), net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState());
+        check("/rtp still turns down a spot with a block at head height", net.wbmjunior.serverutilitycommands.command.PlayerCommands.safeSpot(level, x, z) == null);
+
+        // A hand-edited group with a member that isn't a player id used to break every command using it.
+        Group broken = new Group(0, "test");
+        broken.members().put("not-a-player-id", "Typo");
+        broken.members().put(alice.getUUID().toString(), "Alice");
+        ServerDataStore.get().groups().put("handedited", broken);
+        // The server repairs this as it loads server.json; a test can't restart it, so it repairs here.
+        ServerDataStore.get().repair();
+        int picked;
+        try {
+            picked = Targets.resolve(alice.createCommandSourceStack(), "#handedited", false).size();
+        } catch (CommandSyntaxException | RuntimeException e) {
+            picked = -1;
+        }
+        check("a group with a damaged entry still picks its other members", picked == 1);
+        ServerDataStore.get().groups().remove("handedited");
+
+        // A muted player could still talk to their team with /teammsg (or /tm).
+        command(alice, "team add suchunt");
+        command(alice, "team join suchunt Bob");
+        command(alice, "team join suchunt Carol");
+        command(alice, "mute Bob 10m testing");
+        clearSeen();
+        command(bob, "teammsg sneaky team hello");
+        check("a muted player's /teammsg doesn't reach the team", !saw("Carol", "sneaky team hello"));
+        command(alice, "unmute Bob");
+        clearSeen();
+        command(bob, "teammsg allowed team hello");
+        check("/teammsg works again after unmute", saw("Carol", "allowed team hello"));
+        command(alice, "team remove suchunt");
     }
 
     private boolean parses(ServerPlayer player, String input) {

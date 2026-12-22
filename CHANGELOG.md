@@ -22,6 +22,10 @@
 - A right-click menu in chat for staff who also install the mod on their own game: delete that message, delete the player's recent messages, mute for a set time, warn, kick or open their `/admin` page. It lists only what the staff member is allowed to do, the server checks each action again, and kick and mute ask to confirm. Servers still work with vanilla clients.
 
 ### Fixed
+- A server.json or player file that couldn't be read (a typo from editing it by hand, or a crash mid-write on a disk that doesn't support atomic moves) was replaced by an empty one on the next save, losing every warp, mute, group and World Prune protected area in it. The unreadable file is now copied aside as `<name>.unreadable-<time>` first.
+- One damaged entry in server.json, like a group member or mute that isn't keyed by a player id, no longer breaks every command that reads it. It's left out with a warning and the rest loads.
+- `/rtp` turned down any spot with grass, flowers or snow on the ground, so in most worlds it often said it couldn't find a safe spot. It now only turns down spots with something solid, water, lava, fire, berry bushes, powder snow or cobwebs in the way.
+- A muted player could still talk to their team with `/teammsg` or `/tm`.
 - No more "Error loading class" warnings for Xaero's World Map and VoxelMap at startup when those map mods aren't installed. Their World Prune menu entries still appear when they are.
 - Player lists take every selector the game has. `/feed @s` and the like were refused with a message about mobs, as were `@n` and `@e[type=player]`, in every command that takes players, and in `/warnings`, `/delwarn`, `/whois` and `/seen`.
 - In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
