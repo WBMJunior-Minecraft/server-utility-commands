@@ -27,6 +27,11 @@ public final class Suggestions {
                 && com.mojang.brigadier.context.ContextChain.tryFlatten(parse.getContext().build(input)).isPresent();
     }
 
+    /** The game's own argument behind a command argument; before 26.4 it isn't wrapped. */
+    public static Object argument(com.mojang.brigadier.arguments.ArgumentType<?> type) {
+        return type;
+    }
+
     @FunctionalInterface
     public interface Source {
         CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(

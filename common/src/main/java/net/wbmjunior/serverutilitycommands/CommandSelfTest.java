@@ -50,6 +50,7 @@ import net.wbmjunior.serverutilitycommands.data.Mute;
 import net.wbmjunior.serverutilitycommands.data.PlayerDataStore;
 import net.wbmjunior.serverutilitycommands.data.ServerDataStore;
 import net.wbmjunior.serverutilitycommands.data.StoredLocation;
+import net.wbmjunior.serverutilitycommands.group.PlayerListSuggestions;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.scores.ScoreHolder;
 import net.wbmjunior.serverutilitycommands.gui.Gui;
@@ -611,6 +612,17 @@ final class CommandSelfTest {
                 objective != null && server.getScoreboard().getOrCreatePlayerScore(ScoreHolder.forNameOnly("#counter"), objective).get() == 5);
         serverCommand("scoreboard objectives remove suctest");
         check("a selector in /say is still read as before", parses(alice, "say hi @a, welcome"));
+
+        // Tab completion for lists in vanilla commands: the client asks the server for those arguments.
+        check("vanilla player arguments ask the server for completion", PlayerListSuggestions.covers("give targets")
+                && PlayerListSuggestions.covers("teleport targets") && PlayerListSuggestions.covers("effect give targets"));
+        check("/give completes groups", offers(alice, "give #s", "#sel"));
+        check("/give still completes names and selectors, with the groups", offers(alice, "give ", "Bob", "@a", "#sel", "#all"));
+        check("/tp completes the next entry after a comma", offers(alice, "tp Bob,", "Carol", "#sel"));
+        check("/effect completes after ! for leaving someone out", offers(alice, "effect give #all,!", "Bob"));
+        check("/msg completes groups", offers(alice, "msg #", "#sel"));
+        check("a non-operator isn't offered groups in vanilla commands",
+                completions(bob, "msg #").stream().noneMatch(c -> c.startsWith("#")) && offers(bob, "msg ", "Alice"));
         command(alice, "group delete sel");
     }
 

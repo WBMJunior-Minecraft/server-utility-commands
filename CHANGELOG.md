@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Tab completion offers groups and lists in vanilla commands and other mods' commands that take players or entities, like `/give #` or `/tp Bob,`, for operators on any client. Names, selectors and the mob you're looking at are still offered as before.
 - Player lists and groups work in vanilla commands and other mods' commands that take players, like `/give #red bread 4` or `/tp Bob,Carol ~ ~ ~`. Only operators, command blocks and functions can use them, and anything the game could already read is read as before.
 - World Prune (`/prune`): removes chunks players barely visited, so the save shrinks and the land regenerates fresh. Every removal is previewed first, needs a confirmation, and is backed up so `/prune undo` can put it back. Chunks near spawn, warps, homes, players and protected areas stay, along with chunks people spent time in or left signs or items in.
 - Protected areas for World Prune: `/prune protect add`, `remove` and `list`.
