@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
 import net.wbmjunior.serverutilitycommands.mixin.EntityArgumentAccessor;
 
+import net.wbmjunior.serverutilitycommands.moderation.Vanish;
 import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -98,7 +99,9 @@ public final class PlayerListSuggestions {
         }
         return parser.fillSuggestions(builder, names -> {
             String lower = names.getRemaining().toLowerCase(Locale.ROOT);
+            ServerPlayer viewer = source.getPlayer();
             for (ServerPlayer p : source.getServer().getPlayerList().getPlayers()) {
+                if (viewer != null && Vanish.isHiddenFrom(p, viewer)) continue;
                 String name = p.getName().getString();
                 if (name.toLowerCase(Locale.ROOT).startsWith(lower)) names.suggest(name);
             }

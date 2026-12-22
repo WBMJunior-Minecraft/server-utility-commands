@@ -160,6 +160,13 @@ final class CommandSelfTest {
         command(alice, "vanish");
         check("vanish hides Alice", Vanish.isVanished(alice));
         check("Bob can't see vanished Alice", !alice.broadcastToPlayer(bob));
+        check("Bob isn't offered vanished Alice's name: " + completions(bob, "tpa "), !completions(bob, "tpa ").contains("Alice")
+                && !completions(bob, "msg A").contains("Alice") && completions(bob, "tpa ").contains("Carol"));
+        clearSeen();
+        command(bob, "tpa Alice");
+        command(bob, "msg Alice found you while vanished");
+        check("Bob can't send vanished Alice a teleport request or a message", !saw("Alice", "Bob") && !saw("Alice", "found you while vanished"));
+        check("Bob is told no such player is online", saw("Bob", "No player was found"));
         command(alice, "vanish");
         check("vanish again shows Alice", !Vanish.isVanished(alice));
         check("Bob sees Alice again", alice.broadcastToPlayer(bob));
@@ -653,6 +660,45 @@ final class CommandSelfTest {
             check("an unreadable data file is kept aside (couldn't set up: " + e.getMessage() + ")", false);
         }
 
+        // Files written by the published 1.0.0 load with everything in them.
+        try {
+            java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("suc-upgrade");
+            java.nio.file.Path serverFile = dir.resolve("server.json");
+            java.nio.file.Files.writeString(serverFile, """
+                    {"spawn":{"dimension":"minecraft:overworld","x":1.5,"y":64.0,"z":2.5,"yaw":90.0,"pitch":0.0},
+                     "warps":{"shop":{"dimension":"minecraft:the_nether","x":10.0,"y":70.0,"z":-5.0,"yaw":0.0,"pitch":0.0}},
+                     "mutes":{"%s":{"name":"Alice","since":1,"until":0,"reason":"spam","by":"Server"}},
+                     "groups":{"red":{"members":{"%s":"Alice"},"createdAt":5,"createdBy":"Server"}}}
+                    """.formatted(alice.getUUID(), alice.getUUID()));
+            net.wbmjunior.serverutilitycommands.data.ServerData old = net.wbmjunior.serverutilitycommands.util.JsonFiles.read(
+                    serverFile, net.wbmjunior.serverutilitycommands.data.ServerData.class, net.wbmjunior.serverutilitycommands.data.ServerData::new);
+            int dropped = old.repair();
+            check("1.0.0's server.json loads with its spawn, warps, mutes and groups", dropped == 0 && old.spawn() != null
+                    && old.warps().containsKey("shop") && old.mutes().size() == 1 && old.groups().get("red") != null
+                    && old.groups().get("red").members().size() == 1 && old.pruneAreas().isEmpty() && !old.maintenance().on);
+            java.nio.file.Path playerFile = dir.resolve("player.json");
+            java.nio.file.Files.writeString(playerFile, """
+                    {"homes":{"base":{"dimension":"minecraft:overworld","x":0.0,"y":64.0,"z":0.0,"yaw":0.0,"pitch":0.0}},
+                     "back":null,"socialSpy":true,"name":"Alice","firstJoined":1,"lastSeen":2,
+                     "warnings":[{"at":3,"reason":"rude","by":"Server"}],"nick":"Ally","frozenAt":null,"vanished":false,"pvpOff":true}
+                    """);
+            net.wbmjunior.serverutilitycommands.data.PlayerData player = net.wbmjunior.serverutilitycommands.util.JsonFiles.read(
+                    playerFile, net.wbmjunior.serverutilitycommands.data.PlayerData.class, net.wbmjunior.serverutilitycommands.data.PlayerData::new);
+            check("1.0.0's player files load with homes, warnings and settings", player.homes().containsKey("base")
+                    && player.warnings().size() == 1 && player.socialSpy() && !player.flight() && !player.god());
+            java.nio.file.Path configFile = dir.resolve("config.json");
+            java.nio.file.Files.writeString(configFile, """
+                    {"homes":{"max":3},"randomTeleport":{"maxRadius":2000},"permissionLevels":{"fly":0},"disabledCommands":["nick"]}
+                    """);
+            net.wbmjunior.serverutilitycommands.config.Config config = net.wbmjunior.serverutilitycommands.util.JsonFiles.read(
+                    configFile, net.wbmjunior.serverutilitycommands.config.Config.class, net.wbmjunior.serverutilitycommands.config.Config::new);
+            check("an older config keeps its settings and gets the newer sections' defaults", config.homes.max == 3 && config.randomTeleport.maxRadius == 2000
+                    && config.worldPrune != null && config.restarts != null && config.maintenance != null && config.messages != null
+                    && config.disabledCommands.contains("nick"));
+        } catch (java.io.IOException | RuntimeException e) {
+            check("1.0.0's files load (couldn't run: " + e + ")", false);
+        }
+
         // /rtp used to turn down any spot with grass, flowers or snow on the ground.
         int x = 3000, z = 3000;
         level.getChunk(x >> 4, z >> 4);
@@ -990,12 +1036,24 @@ final class CommandSelfTest {
                 && logged.get(2).where().equals("/me") && logged.get(1).where().equals("chat"));
 
         // What a client with the mod works out from the message it was sent, with the time cut to whole
-        // milliseconds as the network does.
+        // milliseconds as the network does, and then passed through the game's own check for a sender
+        // without chat signing, which gives the message a new time of its own.
         ClientboundPlayerChatPacket arrived = chatPacket("Carol", "ugly words");
-        MessageSignature clientKey = arrived == null ? null : ChatLog.keyOf(new PlayerChatMessage(
+        PlayerChatMessage received = arrived == null ? null : new PlayerChatMessage(
                 SignedMessageLink.unsigned(arrived.sender()), null,
                 new SignedMessageBody(arrived.body().content(), Instant.ofEpochMilli(arrived.body().timeStamp().toEpochMilli()),
-                        arrived.body().salt(), LastSeenMessages.EMPTY), null, FilterMask.PASS_THROUGH));
+                        arrived.body().salt(), LastSeenMessages.EMPTY), null, FilterMask.PASS_THROUGH);
+        MessageSignature clientKey = null;
+        if (received != null) {
+            try {
+                Thread.sleep(5);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            PlayerChatMessage checked = net.minecraft.network.chat.SignedMessageValidator.ACCEPT_UNSIGNED.updateAndValidate(received);
+            net.wbmjunior.serverutilitycommands.moderation.StandInKeys.checked(received, checked);
+            clientKey = net.wbmjunior.serverutilitycommands.moderation.StandInKeys.keyOf(checked);
+        }
         clearSeen();
         command(bob, "delchat Bob");
         check("a non-operator can't delete chat", deletesSent("Carol") == 0 && !logged.get(0).deleted());

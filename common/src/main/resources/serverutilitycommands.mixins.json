@@ -30,7 +30,8 @@
   "client": [
     "ChatComponentAccessor",
     "ChatListenerMixin",
-    "ChatScreenMixin"
+    "ChatScreenMixin",
+    "ClientPacketListenerChatMixin"
   ],
   "injectors": {
     "defaultRequire": 1
