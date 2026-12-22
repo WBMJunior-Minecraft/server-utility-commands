@@ -52,6 +52,11 @@ public final class Suggestions {
         }
     }
 
+    /** The game's own argument behind a command argument, which 26.4 wraps. */
+    public static Object argument(com.mojang.brigadier.arguments.ArgumentType<?> type) {
+        return type instanceof net.minecraft.commands.arguments.SerializableArgument.BrigadierWrapper<?> wrapper ? wrapper.argument() : type;
+    }
+
     @FunctionalInterface
     public interface Source {
         CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(

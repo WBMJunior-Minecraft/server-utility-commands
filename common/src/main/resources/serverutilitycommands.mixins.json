@@ -7,6 +7,8 @@
     "ChunkMapAccessor",
     "ChunkMapPruneAccessor",
     "CommandsMixin",
+    "CommandsSuggestionsMixin",
+    "EntityArgumentAccessor",
     "EntityManagerAccessor",
     "EntitySelectorMixin",
     "EntitySelectorParserMixin",

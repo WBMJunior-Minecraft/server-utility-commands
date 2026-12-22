@@ -297,6 +297,23 @@ public final class Targets {
         return start;
     }
 
+    /** Completion for a player list being typed, for other commands' arguments too. */
+    public static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestList(
+            CommandSourceStack source, SuggestionsBuilder builder) {
+        return suggest(source, builder);
+    }
+
+    /** The groups and built-in lists as they're first offered, like #red, #all or #near: */
+    public static List<String> groupOptions() {
+        List<String> options = new ArrayList<>();
+        for (String group : Groups.all().keySet()) options.add("#" + group);
+        for (String[] builtIn : Groups.BUILT_IN_HELP) {
+            String name = builtIn[0];
+            options.add(name.contains(":") ? name.substring(0, name.indexOf(':') + 1) : name);
+        }
+        return options;
+    }
+
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(
             CommandSourceStack source, SuggestionsBuilder builder) {
         String typed = builder.getRemaining();
