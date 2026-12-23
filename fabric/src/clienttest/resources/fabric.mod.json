@@ -1,0 +1,12 @@
+{
+    "schemaVersion": 1,
+    "id": "serverutilitycommands_clienttest",
+    "version": "1",
+    "name": "Server Utility Commands client tests",
+    "environment": "*",
+    "entrypoints": {
+        "main": ["net.wbmjunior.serverutilitycommands.fabric.clienttest.FabricClientTests"],
+        "client": ["net.wbmjunior.serverutilitycommands.fabric.clienttest.FabricClientTests"]
+    },
+    "depends": {"serverutilitycommands": "*"}
+}

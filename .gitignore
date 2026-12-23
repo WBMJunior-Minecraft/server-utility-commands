@@ -22,3 +22,7 @@ build
 eclipse
 run
 runs
+
+# client test logs
+*-client-test.log
+*-client-test-server.log

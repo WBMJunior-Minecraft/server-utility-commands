@@ -1,6 +1,6 @@
 # Server Utility Commands
 
-Homes, teleport requests and server management commands for Minecraft 26.x, on Fabric and NeoForge. Only the server needs the mod; players join with a vanilla client.
+Homes, teleport requests and server management commands for Minecraft 1.21.1, on Fabric and NeoForge. (This is the `1.21.1` branch. The versions for 26.x are on [`master`](https://github.com/WBMJunior-Minecraft/server-utility-commands).) Only the server needs the mod; players join with a vanilla client.
 
 ## Commands
 
@@ -293,19 +293,23 @@ Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown
 
 ## Supported versions
 
-Minecraft 26.1.x, 26.2, 26.3 and 26.4, each on Fabric (with Fabric API) and NeoForge.
+Minecraft 1.21.1, on Fabric (with Fabric API) and NeoForge 21.1.60 or newer. 26.1.x, 26.2, 26.3 and 26.4 have their own jars.
+
+The 1.21.1 version does everything the 26.x one does, and uses the same config and save files, so a server that moves from 1.21.1 to 26.x keeps its homes, warps, mutes, groups and settings. World Prune backups are the exception: they hold chunks as this version of the game saved them, so undo a prune before updating the game, not after.
 
 Updating from 1.0.0 needs nothing extra: its save files and config load as they are, and new config sections get their defaults. Do update soon, since 1.0.0 could replace a save file it couldn't read with an empty one (see the [changelog](CHANGELOG.md)).
 
 ## Building
 
-Java 25 is required. Pick the Minecraft version with `-Pmc`:
+Java 21 is required:
 
 ```
-./gradlew build -Pmc=26.3
+./gradlew build
 ```
 
-Jars land in `fabric/build/libs` and `neoforge/build/libs`. The per-version dependency numbers live in `versions/<mc>.properties`.
+Jars land in `fabric/build/libs` and `neoforge/build/libs`. The dependency numbers live in `versions/1.21.1.properties`.
+
+`scripts/client-test.sh fabric` (or `neoforge`) starts a dedicated server and a real game that joins it and tries the commands, menus and chat. It needs a display.
 
 The build setup is based on [jaredlll08/MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (CC0).
 

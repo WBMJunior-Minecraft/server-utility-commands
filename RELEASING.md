@@ -37,3 +37,19 @@ A tag like `v1.1.0-beta.1` is published as beta on Modrinth and as a pre-release
 
 Add `versions/<mc>.properties` and the version to the matrix in `build.yml`, then raise
 `expected_jars` in `release.yml` by 2.
+
+## The 1.21.1 branch
+
+This branch, `1.21.1`, builds Server Utility Commands for Minecraft 1.21.1 on Fabric and NeoForge.
+`master` builds 26.x. The two are too far apart to build from the same code, so changes made
+on `master` are brought here by hand or with `git cherry-pick`, and both keep the same
+`version=`.
+
+Release it after `master`'s release, with a tag that adds `+1.21.1`:
+
+```
+gh api repos/WBMJunior-Minecraft/server-utility-commands/git/refs -f ref=refs/tags/v1.1.1+1.21.1 -f sha=<commit on 1.21.1>
+```
+
+Its 2 jars join the `v1.1.1` GitHub release and go to Modrinth as `1.1.1+1.21.1-fabric` and
+`1.1.1+1.21.1-neoforge`, listed for 1.21.1 only.

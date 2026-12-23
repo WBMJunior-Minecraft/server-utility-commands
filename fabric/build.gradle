@@ -9,7 +9,23 @@ dependencies {
     modImplementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
 }
 
+// Real-client tests: a game joins a real dedicated server and works SUC there (1.21.1 has no game test API for
+// this). They have their own source set, so they never ship in the mod's jar. Run them with
+// scripts/client-test.sh fabric, which needs a display.
+sourceSets {
+    clienttest {
+        java.srcDir(project(':common').file('src/clienttest/java'))
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
 loom {
+    mods {
+        serverutilitycommands_clienttest {
+            sourceSet sourceSets.clienttest
+        }
+    }
     def aw = project(':common').file("src/main/resources/${mod_id}.accesswidener")
     if (aw.exists()) {
         accessWidenerPath.set(aw)
@@ -26,6 +42,22 @@ loom {
             setConfigName('Fabric Server')
             ideConfigGenerated(true)
             runDir('runs/server')
+        }
+        clientTest {
+            client()
+            setConfigName('Fabric Client Test')
+            runDir('runs/clienttest')
+            source sourceSets.clienttest
+            programArgs('--username', 'SucTester')
+            vmArg('-Dsuc.clienttest.server=127.0.0.1:' + providers.gradleProperty('testPort').getOrElse('25599'))
+            vmArg('-Dsuc.clienttest.probes=' + providers.gradleProperty('probePort').getOrElse('25598'))
+        }
+        clientTestServer {
+            server()
+            setConfigName('Fabric Client Test Server')
+            runDir('runs/clienttestserver')
+            source sourceSets.clienttest
+            vmArg('-Dsuc.clienttest.probes=' + providers.gradleProperty('probePort').getOrElse('25598'))
         }
     }
 }

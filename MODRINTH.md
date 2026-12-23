@@ -1,4 +1,4 @@
-Homes, teleport requests, moderation tools and game night controls for Minecraft 26.x servers, on Fabric and NeoForge. Only the server needs the mod, so everyone joins with a plain vanilla client.
+Homes, teleport requests, moderation tools and game night controls for Minecraft 1.21.1 and 26.x servers, on Fabric and NeoForge. Only the server needs the mod, so everyone joins with a plain vanilla client.
 
 I built it for running a server full of friends or students, where one admin has to move, quiet or organize a whole room of players at once. Feature requests are always welcome.
 
@@ -116,7 +116,7 @@ Every command has a node like `serverutilitycommands.command.fly`, so LuckPerms 
 
 ## Versions
 
-Minecraft 26.1.x, 26.2, 26.3 and 26.4, each on Fabric (with Fabric API) and NeoForge. Older versions for 1.20.x are still on the Versions tab.
+Minecraft 1.21.1, 26.1.x, 26.2, 26.3 and 26.4, each on Fabric (with Fabric API) and NeoForge. Every version has the same features and uses the same config and save files. Older versions for 1.20.x are still on the Versions tab.
 
 Made by WBMJunior, with Claude as co-author.
 

@@ -3,6 +3,17 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// Real-client tests: a game joins a real dedicated server and works SUC there (1.21.1 has no game test API for
+// this). They have their own source set, so they never ship in the mod's jar. Run them with
+// scripts/client-test.sh neoforge, which needs a display.
+sourceSets {
+    clienttest {
+        java.srcDir(project(':common').file('src/clienttest/java'))
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
 neoForge {
     version = neoforge_version
     // Automatically enable neoforge AccessTransformers if the file exists
@@ -10,8 +21,17 @@ neoForge {
     if (at.exists()) {
         accessTransformers.from(at.absolutePath)
     }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_clienttest" {
+            sourceSet sourceSets.clienttest
+        }
+    }
     runs {
         configureEach {
+            loadedMods = [mods."${mod_id}"]
             systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
             ideName = "NeoForge ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
         }
@@ -24,34 +44,31 @@ neoForge {
             this.file('runs/server').createParentDirectories()
             gameDirectory = this.mkdir(this.file('runs/server'))
         }
-    }
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
+        clientTest {
+            client()
+            gameDirectory = this.mkdir(this.file('runs/clienttest'))
+            sourceSet = sourceSets.clienttest
+            loadedMods = [mods."${mod_id}", mods."${mod_id}_clienttest"]
+            programArguments.addAll('--username', 'SucTester')
+            systemProperty('suc.clienttest.server', '127.0.0.1:' + providers.gradleProperty('testPort').getOrElse('25599'))
+            systemProperty('suc.clienttest.probes', providers.gradleProperty('probePort').getOrElse('25598'))
         }
-    }
-}
-
-repositories {
-    exclusiveContent {
-        forRepository {
-            maven {
-                name = 'Curios'
-                url = uri('https://maven.theillusivec4.top/')
-            }
-        }
-        filter {
-            includeGroup('top.theillusivec4.curios')
+        clientTestServer {
+            server()
+            gameDirectory = this.mkdir(this.file('runs/clienttestserver'))
+            sourceSet = sourceSets.clienttest
+            loadedMods = [mods."${mod_id}", mods."${mod_id}_clienttest"]
+            systemProperty('suc.clienttest.probes', providers.gradleProperty('probePort').getOrElse('25598'))
         }
     }
 }
 
 dependencies {
     // Curios runs on the test server so /curiosee is tested. The mod reads Curios by reflection and never
-    // needs it, so it isn't a dependency of the jar.
+    // needs it, so it isn't a dependency of the jar. It comes from Curios's own Modrinth page.
     def curios = findProperty('curios_version')
     if (curios) {
-        runtimeOnly("top.theillusivec4.curios:curios-neoforge:${curios}")
+        runtimeOnly("maven.modrinth:curios:${curios}")
     }
 }
 

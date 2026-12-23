@@ -2,6 +2,11 @@
 
 ## 1.1.1
 
+### Minecraft 1.21.1
+- First version for 1.21.1, on Fabric and NeoForge, with every feature the 26.x version has. Config and save files are the same, so they can move to 26.x later.
+- What's different on 1.21.1: the game never asks "Are you sure you want to run this command?" on chat buttons, so staff buttons like [Unmute] run on the first click.
+- The fixes below are in this version too, apart from those that only concern 26.x.
+
 ### Added
 - `/mute <players>` suggests lengths (10m, 30m, 1h, 1d, 7d, perm) as you type.
 
