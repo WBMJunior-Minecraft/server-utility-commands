@@ -48,8 +48,8 @@ on `master` are brought here by hand or with `git cherry-pick`, and both keep th
 Release it after `master`'s release, with a tag that adds `+1.21.1`:
 
 ```
-gh api repos/WBMJunior-Minecraft/server-utility-commands/git/refs -f ref=refs/tags/v1.1.1+1.21.1 -f sha=<commit on 1.21.1>
+gh api repos/WBMJunior-Minecraft/server-utility-commands/git/refs -f ref=refs/tags/v1.1.2+1.21.1 -f sha=<commit on 1.21.1>
 ```
 
-Its 2 jars join the `v1.1.1` GitHub release and go to Modrinth as `1.1.1+1.21.1-fabric` and
-`1.1.1+1.21.1-neoforge`, listed for 1.21.1 only.
+Its 2 jars join the `v1.1.2` GitHub release and go to Modrinth as `1.1.2+1.21.1-fabric` and
+`1.1.2+1.21.1-neoforge`, listed for 1.21.1 only.

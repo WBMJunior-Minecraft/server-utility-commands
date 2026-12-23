@@ -2,6 +2,7 @@ package net.wbmjunior.serverutilitycommands.clienttest;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.PlayerChatMessage;
@@ -173,7 +174,10 @@ public final class ServerProbes {
     public static List<String> itemsOnGround(MinecraftServer server, String name) {
         List<String> out = new ArrayList<>();
         ServerPlayer p = player(server, name);
-        for (ItemEntity e : p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(16))) out.add(e.getItem().toString());
+        // Every menu icon has its own name. The land drops items too, like sugar cane with nothing to stand on.
+        for (ItemEntity e : p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(16))) {
+            if (e.getItem().has(DataComponents.CUSTOM_NAME)) out.add(e.getItem().toString());
+        }
         return out;
     }
 
