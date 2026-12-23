@@ -21,7 +21,10 @@ tasks.withType(Javadoc).configureEach {
 tasks.withType(Jar).configureEach {
     // LGPL-3.0 asks for both license texts to travel with the jar.
     from(rootProject.file('COPYING')) { into 'META-INF' }
-    from(rootProject.file('LICENSE')) { into 'META-INF' }
+    from(rootProject.file('COPYING.LESSER')) {
+        into 'META-INF'
+        rename { 'LICENSE' }
+    }
 }
 
 jar {
