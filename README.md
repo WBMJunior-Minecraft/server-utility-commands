@@ -156,7 +156,7 @@ Nothing is removed without a preview, a confirmation and a backup:
 
 1. `/prune here` looks at the chunks around you (8 chunks out by default), and `/prune scan` looks through a whole world. Either one shows what could go and why the rest stays, and draws red lines on the ground around the chunks that would go when you're close by. Nothing changes yet.
 2. `/prune confirm` (or the Confirm button) first copies every chunk it will remove into a backup in `world/serverutilitycommands/prune-backups/`, then removes them. Plans expire after 10 minutes.
-3. `/prune undo` puts the last removal back exactly as it was, even if someone has visited and regenerated those spots since. Chunks loaded at that moment are skipped and can be put back later.
+3. `/prune undo` puts the last removal back exactly as it was. A spot that came back after the prune and that players have spent time in since keeps what's there now, so nothing they built is lost; the undo says which spots it left. `/prune undo <backup> anyway` puts the old land back over those too. Chunks loaded at that moment are skipped and can be put back later.
 
 A chunk stays when any of these is true:
 
@@ -175,7 +175,8 @@ A chunk stays when any of these is true:
 | `/prune show` / `confirm` / `cancel` | Shows your plan again, carries it out, or drops it |
 | `/prune confirm anyway` | Carries out the plan even though some of its chunks are loaded, skipping those |
 | `/prune outline` | Turns the red lines around your plan's chunks on or off |
-| `/prune undo [backup]` | Puts a removal back, the latest one if no name is given |
+| `/prune undo [backup]` | Puts a removal back, the latest one if no name is given, leaving spots players have been in since |
+| `/prune undo <backup> anyway` | Puts a removal back over spots players have been in since, too |
 | `/prune backups` / `backups delete <backup>` | Lists the backups with their size, or deletes one to free the space |
 | `/prune protect add <name> [radius]` | Protects the chunks around where you stand (8 chunks by default) |
 | `/prune protect remove <name>` / `protect list` | Removes or lists protected areas |
@@ -190,7 +191,7 @@ Admins with the `prune` permission see a **World Prune** button on the `/admin` 
 
 If the admin's client also has SUC and one of these map mods, World Prune shows up on its full-screen map:
 
-- [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map): right-click for **Prune: barely visited chunks near here** (16 chunks around the spot) or **Prune: this chunk**. With a selection dragged on the map, there are also **barely visited chunks in selection** and **every chunk in selection**.
+- [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map): right-click for **Prune: barely visited chunks near here** (16 chunks around the spot) or **Prune: this chunk**. With a selection dragged on the map, they become **barely visited chunks in selection** and **every chunk in selection**.
 - [JourneyMap](https://modrinth.com/mod/journeymap): right-click for **near here** and **this chunk**.
 - [VoxelMap](https://modrinth.com/mod/voxelmap-updated): right-click for **near here** and **this chunk**. While its measuring tool is on, right-click another spot for **barely visited chunks in measured area** or **every chunk in measured area**.
 
@@ -294,6 +295,8 @@ Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown
 
 Minecraft 26.1.x, 26.2, 26.3 and 26.4, each on Fabric (with Fabric API) and NeoForge.
 
+Updating from 1.0.0 needs nothing extra: its save files and config load as they are, and new config sections get their defaults. Do update soon, since 1.0.0 could replace a save file it couldn't read with an empty one (see the [changelog](CHANGELOG.md)).
+
 ## Building
 
 Java 25 is required. Pick the Minecraft version with `-Pmc`:
@@ -305,6 +308,10 @@ Java 25 is required. Pick the Minecraft version with `-Pmc`:
 Jars land in `fabric/build/libs` and `neoforge/build/libs`. The per-version dependency numbers live in `versions/<mc>.properties`.
 
 The build setup is based on [jaredlll08/MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (CC0).
+
+## Credits
+
+Made by WBMJunior, with Claude as co-author.
 
 ## License
 

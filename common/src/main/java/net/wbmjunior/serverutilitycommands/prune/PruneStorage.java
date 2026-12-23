@@ -91,6 +91,11 @@ final class PruneStorage {
                 region.join().orElse(null), entityTag.join().orElse(null), poiTag.join().orElse(null)));
     }
 
+    /** Reads only a chunk's terrain as it is saved now. Empty if it isn't saved. */
+    CompletableFuture<Optional<CompoundTag>> readTerrain(long key) {
+        return chunkMap.read(new ChunkPos(ChunkKeys.x(key), ChunkKeys.z(key)));
+    }
+
     /** Removes a chunk from the saved world. The next visit generates it fresh. */
     void delete(long key) {
         ChunkPos pos = new ChunkPos(ChunkKeys.x(key), ChunkKeys.z(key));
