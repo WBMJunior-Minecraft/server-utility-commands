@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
+
+**Update soon if you run 1.0.0.** If SUC's save file (`server.json`) or a player's file couldn't be read, for example after a typo while editing it by hand, 1.0.0 started fresh and the next save replaced the file with an empty one. Every warp, mute, group and home in it was gone. 1.1.0 keeps a copy of the unreadable file and says in the log where it is, so nothing is lost. Updating needs nothing else: files saved by 1.0.0 load as they are.
+
+### Fixed
+- A save file that couldn't be read is copied aside as `<name>.unreadable-<time>` before SUC starts fresh, instead of being overwritten with an empty one on the next save. This covers server.json (warps, mutes, groups, spawn) and each player's file (homes, warnings, nickname).
+- One damaged entry in server.json, like a group member or mute that isn't keyed by a player id, no longer breaks every command that reads it. It's left out with a warning and the rest loads.
+- Vanished players could be found by typing their name: `/tpa`, `/msg` and other commands that take a player name reached them, which told everyone they were online. Players who can't see vanished players now get "No player was found", as if they'd logged out. Selectors used by operators and command blocks still find everyone.
+- A muted player could still talk to their team with `/teammsg` or `/tm`.
+- `/rtp` turned down any spot with grass, flowers or snow on the ground, so in most worlds it often said it couldn't find a safe spot. It now only turns down spots with something solid, water, lava, fire, berry bushes, powder snow or cobwebs in the way.
+- Player lists take every selector the game has. `/feed @s` and the like were refused with a message about mobs, as were `@n` and `@e[type=player]`, in every command that takes players, and in `/warnings`, `/delwarn`, `/whois` and `/seen`.
+- In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
+- After dying with `/fly` on, players can fly again right away. The server kept their flight, but the game hadn't told their client.
 
 ### Added
 - Tab completion offers groups and lists in vanilla commands and other mods' commands that take players or entities, like `/give #` or `/tp Bob,`, for operators on any client. Names, selectors and the mob you're looking at are still offered as before.
@@ -21,20 +33,7 @@
 - New permission nodes `restart` (level 4), `maintenance` (level 3) and `maintenance.join` (level 2).
 - `/delchat` deletes a player's chat messages from everyone's chat after they were sent, and `/chatlog` and a Recent chat page in `/admin` show recent messages with a Delete button on each. Signed messages disappear for everyone; unsigned ones disappear for players who also have this mod installed. New permission node `delchat` (level 2).
 - A right-click menu in chat for staff who also install the mod on their own game: delete that message, delete the player's recent messages, mute for a set time, warn, kick or open their `/admin` page. It lists only what the staff member is allowed to do, the server checks each action again, and kick and mute ask to confirm. Servers still work with vanilla clients.
-
-### Fixed
-- Vanished players could be found by typing their name: it came up in tab completion, and `/tpa`, `/msg` and other commands that take a player name reached them, which told everyone they were online. Players who can't see vanished players now get "No player was found", as if they'd logged out. Selectors used by operators and command blocks still find everyone.
-- `/delchat` didn't remove unsigned messages on servers without chat signing (offline mode or `enforce-secure-profile=false`), even for players with this mod, because the game gives such a message a new time on arrival. Clients with the mod now match the delete to the message as the server sent it.
-- A server.json or player file that couldn't be read (a typo from editing it by hand, or a crash mid-write on a disk that doesn't support atomic moves) was replaced by an empty one on the next save, losing every warp, mute, group and World Prune protected area in it. The unreadable file is now copied aside as `<name>.unreadable-<time>` first.
-- One damaged entry in server.json, like a group member or mute that isn't keyed by a player id, no longer breaks every command that reads it. It's left out with a warning and the rest loads.
-- `/rtp` turned down any spot with grass, flowers or snow on the ground, so in most worlds it often said it couldn't find a safe spot. It now only turns down spots with something solid, water, lava, fire, berry bushes, powder snow or cobwebs in the way.
-- A muted player could still talk to their team with `/teammsg` or `/tm`.
-- No more "Error loading class" warnings for Xaero's World Map and VoxelMap at startup when those map mods aren't installed. Their World Prune menu entries still appear when they are.
-- Player lists take every selector the game has. `/feed @s` and the like were refused with a message about mobs, as were `@n` and `@e[type=player]`, in every command that takes players, and in `/warnings`, `/delwarn`, `/whois` and `/seen`.
-- In singleplayer and LAN worlds, active players no longer flip between AFK and not AFK every second. The idle check now uses the game's own clock.
-- After dying with `/fly` on, players can fly again right away. The server kept their flight, but the game hadn't told their client.
-- The chat menu opens on a right-click again. It was set to the old mouse button number, so in 26.3 and 26.4 it opened on a left-click instead.
-- The server log now says when restarts are off and why, so a missing `/restart` is easier to explain.
+- The server log says when restarts are off and why, so a missing `/restart` is easier to explain.
 
 ### Changed
 - `/fly` and `/god` now last through deaths, game mode changes and logging out, until they're turned off.

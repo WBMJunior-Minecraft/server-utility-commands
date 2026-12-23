@@ -295,6 +295,8 @@ Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown
 
 Minecraft 26.1.x, 26.2, 26.3 and 26.4, each on Fabric (with Fabric API) and NeoForge.
 
+Updating from 1.0.0 needs nothing extra: its save files and config load as they are, and new config sections get their defaults. Do update soon, since 1.0.0 could replace a save file it couldn't read with an empty one (see the [changelog](CHANGELOG.md)).
+
 ## Building
 
 Java 25 is required. Pick the Minecraft version with `-Pmc`:
@@ -306,6 +308,10 @@ Java 25 is required. Pick the Minecraft version with `-Pmc`:
 Jars land in `fabric/build/libs` and `neoforge/build/libs`. The per-version dependency numbers live in `versions/<mc>.properties`.
 
 The build setup is based on [jaredlll08/MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (CC0).
+
+## Credits
+
+Made by WBMJunior, with Claude as co-author.
 
 ## License
 
