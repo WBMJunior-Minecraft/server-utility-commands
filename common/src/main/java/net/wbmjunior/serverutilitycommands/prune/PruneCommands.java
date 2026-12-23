@@ -258,8 +258,8 @@ public final class PruneCommands {
         }
         int loaded = anyway ? 0 : WorldPrune.loadedNow(source.getServer(), plan);
         if (loaded > 0) {
-            source.sendFailure(Messages.error("%s of the %s chunks %s loaded because a player is close by, so %s be skipped. "
-                    + "Move away (for example with /spawn) and confirm again, or remove the rest now.",
+            source.sendFailure(Messages.error("%s of the %s chunks %s still loaded, because a player is near or left in the last minute, so %s be skipped. "
+                    + "Move away (for example with /spawn), wait a minute and confirm again, or remove the rest now.",
                     WorldPrune.count(loaded), WorldPrune.count(plan.chunks().length), loaded == 1 ? "is" : "are",
                     loaded == 1 ? "it would" : "they would"));
             source.sendSystemMessage(Component.empty()

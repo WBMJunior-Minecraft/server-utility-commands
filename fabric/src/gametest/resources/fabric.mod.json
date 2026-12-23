@@ -5,7 +5,7 @@
   "name": "Server Utility Commands tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-client-gametest": ["net.wbmjunior.serverutilitycommands.fabric.test.ChatMenuGameTest", "net.wbmjunior.serverutilitycommands.fabric.test.DedicatedServerGameTest"]
+    "fabric-client-gametest": ["net.wbmjunior.serverutilitycommands.fabric.test.ChatMenuGameTest", "net.wbmjunior.serverutilitycommands.fabric.test.DedicatedServerGameTest", "net.wbmjunior.serverutilitycommands.fabric.test.SucSweepGameTest"]
   },
   "depends": {
     "serverutilitycommands": "*"

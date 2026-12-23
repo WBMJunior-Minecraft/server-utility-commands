@@ -641,6 +641,22 @@ final class CommandSelfTest {
 
     /** Bugs found in the Dec 22 bug hunt, each reproduced here before it was fixed. */
     private void bugHunt(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {
+        // The game asks "are you sure?" before a chat button runs a command that a player with no
+        // permissions couldn't run. Everyone's commands must pass that check, or every [Accept] on a
+        // teleport request and every home in /homes asked first.
+        var nobody = server.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS);
+        List<String> asked = new ArrayList<>();
+        for (Perms.Node node : List.of(Perms.HOME, Perms.TPA, Perms.BACK, Perms.SPAWN, Perms.WARP, Perms.AFK, Perms.RTP)) {
+            if (!Perms.require(node).test(nobody) || !new Perms.NodeCheck(node).check(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS)) {
+                asked.add(node.name());
+            }
+        }
+        check("everyone's commands run from a chat button without the game asking first" + (asked.isEmpty() ? "" : ": " + asked), asked.isEmpty());
+        check("operator commands still count as needing permission there", !Perms.require(Perms.MUTE).test(nobody));
+        check("/mute offers lengths after the player: " + completions(alice, "mute Bob "),
+                completions(alice, "mute Bob ").containsAll(List.of("10m", "1h", "1d", "perm")) && completions(alice, "mute Bob 1").contains("1h")
+                        && completions(alice, "mute Bob 10m sp").isEmpty());
+
         // An unreadable data file must survive: it used to be replaced by an empty one on the next save.
         try {
             java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("suc-json");

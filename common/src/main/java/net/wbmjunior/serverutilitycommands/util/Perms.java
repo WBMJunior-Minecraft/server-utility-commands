@@ -147,7 +147,7 @@ public final class Perms {
         ServerPlayer player = source.getPlayer();
         if (player != null) return has(player, node);
         // The console, command blocks and functions: only the level counts.
-        return Config.get().enabled(node) && source.permissions().hasPermission(levelOf(node));
+        return Config.get().enabled(node) && atLevel(source.permissions(), node);
     }
 
     public static boolean has(ServerPlayer player, Node node) {
@@ -164,7 +164,17 @@ public final class Perms {
 
     /** The answer without any permissions mod: the node's op level from the config file. */
     public static boolean byLevel(ServerPlayer player, Node node) {
-        return Config.get().enabled(node) && player.permissions().hasPermission(levelOf(node));
+        return Config.get().enabled(node) && atLevel(player.permissions(), node);
+    }
+
+    /**
+     * Whether these permissions reach the node's op level. Level 0 is everyone, as for vanilla commands
+     * with no requirement: the game checks chat buttons against no permissions at all, and asks "are you
+     * sure?" before running anything that fails that check.
+     */
+    private static boolean atLevel(PermissionSet permissions, Node node) {
+        int level = Math.max(0, Math.min(4, Config.get().level(node)));
+        return level == 0 || permissions.hasPermission(levelOf(node));
     }
 
     private static Permission levelOf(Node node) {
@@ -213,7 +223,7 @@ public final class Perms {
 
         @Override
         public boolean check(PermissionSet permissions) {
-            return when.getAsBoolean() && Config.get().enabled(node) && permissions.hasPermission(levelOf(node));
+            return when.getAsBoolean() && Config.get().enabled(node) && atLevel(permissions, node);
         }
 
         @Override

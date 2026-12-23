@@ -132,4 +132,39 @@ public final class ChatMenuClientTest {
         if (!ok) failures++;
         ServerUtilityCommands.LOG.info("SUC CLIENTTEST {} {}", ok ? "ok  " : "FAIL", what);
     }
+
+    // ---- For the dedicated server test: the menu as a real server set it up, with no stand-ins.
+
+    /** Opens the chat screen. */
+    public static void openChat() {
+        ChatMenuClient.testing = false;
+        screen = new ChatScreen("", false);
+        Minecraft.getInstance().setScreenAndShow(screen);
+    }
+
+    /** Right-clicks the newest chat line and returns the menu's rows, or an empty list if none opened. */
+    public static List<String> rightClickNewest() {
+        if (screen == null) return List.of();
+        screen.mouseClicked(rightClick(ChatMenuClient.newestLine()), false);
+        return ChatMenuClient.isOpen() ? ChatMenuClient.labels() : List.of();
+    }
+
+    /** Clicks the open menu's row with this label. Returns false if there is none. */
+    public static boolean clickRow(String label) {
+        int row = ChatMenuClient.labels().indexOf(label);
+        if (row < 0 || !ChatMenuClient.isOpen()) return false;
+        double[] at = ChatMenuClient.rowCenter(row);
+        screen.mouseClicked(new MouseButtonEvent(at[0], at[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+        return true;
+    }
+
+    /** The actions the server sent for this connection. */
+    public static List<String> serverActions() {
+        return ChatMenuClient.allowedForTest();
+    }
+
+    public static void closeChat() {
+        Minecraft.getInstance().setScreenAndShow(null);
+        screen = null;
+    }
 }

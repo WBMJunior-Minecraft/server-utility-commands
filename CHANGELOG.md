@@ -2,8 +2,13 @@
 
 ## 1.1.1
 
+### Added
+- `/mute <players>` suggests lengths (10m, 30m, 1h, 1d, 7d, perm) as you type.
+
 ### Fixed
 - Tab completion for `/tp` and `/teleport` was empty for operators in 1.1.0: no names, selectors, groups or `~`. Two of its arguments both asked the server for suggestions, and the game only keeps its newest question, so it dropped both. Now only one argument at each spot asks, and every other command that takes players or places completes as before.
+- Clicking a chat button for a command everyone can use, like [Accept] on a teleport request, a home in `/homes` or a warp in `/warps`, opened the game's "Are you sure you want to run this command?" screen first. The game asks that before any button whose command a player with no permissions couldn't run, and SUC's everyone-level commands counted as needing permission. They don't now. Buttons for staff commands, like [Unmute] or [Turn off], still get the game's question, as vanilla's own operator commands do.
+- `/prune here`, `/prune area` and `/prune confirm` said chunks were loaded "because a player is close by" even when the player had just left. The game takes a minute or so to finish unloading chunks, so the message now says a player is near or left in the last minute, and to wait a minute before confirming again.
 - NeoForge no longer shows a "Warnings while loading mods" screen about the mod's `logoFile`. The icon now uses `iconFile`, which NeoForge asks for. Very old NeoForge 26.1.2 builds don't read it and show no icon in the mod list.
 
 ## 1.1.0
