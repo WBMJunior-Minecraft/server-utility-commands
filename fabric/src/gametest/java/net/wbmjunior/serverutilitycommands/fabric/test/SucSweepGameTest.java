@@ -129,6 +129,17 @@ public final class SucSweepGameTest implements FabricClientGameTest {
                     if (complete(context, input).isEmpty()) blank.add(input.trim());
                 }
                 check("every SUC command completes its next argument" + (blank.isEmpty() ? "" : ": nothing for " + blank), blank.isEmpty());
+                // An operator is offered warp and home names too (they weren't on 26.4).
+                List<String> warps = complete(context, "warp ");
+                List<String> homes = complete(context, "home ");
+                List<String> delwarps = complete(context, "delwarp ");
+                check("an operator is offered warp and home names: warp " + warps + ", home " + homes + ", delwarp " + delwarps,
+                        warps.contains("shop") && homes.contains("base") && delwarps.contains("shop"));
+                // The same through the chat screen, as a player types it.
+                List<String> typedWarp = chatScreenSuggestions(context, "/warp ");
+                List<String> typedHome = chatScreenSuggestions(context, "/home ");
+                check("typing /warp and /home in chat offers the names to an operator: " + typedWarp + " " + typedHome,
+                        typedWarp.contains("shop") && typedHome.contains("base"));
 
                 // 4. The admin menu with the game's own clicks: each page opens, and no click puts an icon in a player's hands.
                 List<String> before = server.computeOnServer(s -> inventory(s.getPlayerList().getPlayerByName(name)));
@@ -403,6 +414,32 @@ public final class SucSweepGameTest implements FabricClientGameTest {
         if (component.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents translatable) {
             for (Object arg : translatable.getArgs()) if (arg instanceof Component c) collect(c, commands);
         }
+    }
+
+    /** What the chat screen's own suggestion box offers after typing this text. */
+    private static List<String> chatScreenSuggestions(ClientGameTestContext context, String text) {
+        context.runOnClient(client -> client.setScreenAndShow(new net.minecraft.client.gui.screens.ChatScreen(text, false)));
+        context.waitTicks(40);
+        List<String> out = context.computeOnClient(client -> {
+            try {
+                Field box = net.minecraft.client.gui.screens.ChatScreen.class.getDeclaredField("commandSuggestions");
+                box.setAccessible(true);
+                Object suggestions = box.get(client.gui.screen());
+                Field pending = net.minecraft.client.gui.components.CommandSuggestions.class.getDeclaredField("pendingSuggestions");
+                pending.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                CompletableFuture<Suggestions> future = (CompletableFuture<Suggestions>) pending.get(suggestions);
+                List<String> got = new ArrayList<>();
+                if (future != null && future.isDone() && !future.isCompletedExceptionally()) for (Suggestion s : future.join().getList()) got.add(s.getText());
+                else got.add(future == null ? "(no request)" : future.isCancelled() ? "(cancelled)" : "(still waiting)");
+                return got;
+            } catch (ReflectiveOperationException e) {
+                return List.of("(" + e + ")");
+            }
+        });
+        context.runOnClient(client -> client.setScreenAndShow(null));
+        context.waitTicks(2);
+        return out;
     }
 
     private static List<String> complete(ClientGameTestContext context, String input) {

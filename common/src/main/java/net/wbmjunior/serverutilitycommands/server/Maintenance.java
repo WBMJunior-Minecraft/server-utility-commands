@@ -23,8 +23,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * on its allow list can join, everyone else is told why, and the server list shows a short message.
  */
 public final class Maintenance {
-    /** The server list message from server.properties, kept so it can be put back. */
-    private static String originalMotd;
     /** Players let through the login check because a permissions mod decides at join, who turned out not to be allowed. */
     private static final Set<UUID> TURNED_AWAY = ConcurrentHashMap.newKeySet();
 
@@ -138,34 +136,38 @@ public final class Maintenance {
     }
 
     public static void onServerStarted(MinecraftServer server) {
-        originalMotd = server.getMotd();
+        String message = Config.get().maintenance.serverListMessage;
+        if (message != null && !message.isBlank() && message.equals(server.getMotd())) {
+            // SUC 1.1.0 and older wrote the maintenance message into server.properties, and a restart during
+            // maintenance then kept it as the server's own message. It can't be told what the old one was.
+            ServerUtilityCommands.LOG.warn("server.properties has the maintenance message (\"{}\") as the server's own message (motd). "
+                    + "Older versions of Server Utility Commands could leave it there; set motd in server.properties back to your own message.", message);
+        }
         if (isOn()) {
             showOnServerList(server);
             ServerUtilityCommands.LOG.info("Maintenance mode is still on from before the restart; only staff can join");
         }
     }
 
-    private static void showOnServerList(MinecraftServer server) {
-        if (originalMotd == null) originalMotd = server.getMotd();
+    /**
+     * The message for the server list: the maintenance message while maintenance is on, the server's own otherwise.
+     * It's only shown there; server.properties is never changed, so a restart or crash can't keep it.
+     */
+    public static String serverListMessage(String own) {
+        if (!isOn()) return own;
         String message = Config.get().maintenance.serverListMessage;
-        if (message == null || message.isBlank()) return;
-        server.setMotd(message);
+        return message == null || message.isBlank() ? own : message;
+    }
+
+    private static void showOnServerList(MinecraftServer server) {
         server.invalidateStatus();
     }
 
     private static void restoreServerList(MinecraftServer server) {
-        if (originalMotd == null) return;
-        server.setMotd(originalMotd);
         server.invalidateStatus();
     }
 
-    /** The server list message to put back when maintenance ends. */
-    public static String originalMotd() {
-        return originalMotd;
-    }
-
     public static void clear() {
-        originalMotd = null;
         TURNED_AWAY.clear();
     }
 }

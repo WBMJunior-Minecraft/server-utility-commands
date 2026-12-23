@@ -36,25 +36,25 @@ public final class WarpCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("warp").requires(Perms.require(Perms.WARP))
                 .executes(WarpCommands::list)
-                .then(Commands.argument("name", Args.word())
+                .then(Commands.argument("warp", Args.word())
                         .suggests(WARPS)
                         .executes(WarpCommands::warp)));
 
         dispatcher.register(Commands.literal("warps").requires(Perms.require(Perms.WARP)).executes(WarpCommands::list));
 
         dispatcher.register(Commands.literal("setwarp").requires(Perms.require(Perms.MANAGE_WARPS))
-                .then(Commands.argument("name", Args.word())
+                .then(Commands.argument("warp", Args.word())
                         .suggests(WARPS)
                         .executes(WarpCommands::setWarp)));
 
         dispatcher.register(Commands.literal("delwarp").requires(Perms.require(Perms.MANAGE_WARPS))
-                .then(Commands.argument("name", Args.word())
+                .then(Commands.argument("warp", Args.word())
                         .suggests(WARPS)
                         .executes(WarpCommands::delWarp)));
     }
 
     private static String name(CommandContext<CommandSourceStack> ctx) {
-        return Args.getWord(ctx, "name").toLowerCase(Locale.ROOT);
+        return Args.getWord(ctx, "warp").toLowerCase(Locale.ROOT);
     }
 
     private static int warp(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

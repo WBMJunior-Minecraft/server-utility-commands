@@ -31,6 +31,9 @@ public final class Icon {
     public static Icon of(Item item, Component name) {
         Icon icon = new Icon(new ItemStack(item));
         icon.stack.set(DataComponents.CUSTOM_NAME, plain(name));
+        // A menu icon is a button: the item's own lines, like a head's "When on Head", don't belong on it.
+        icon.stack.set(DataComponents.TOOLTIP_DISPLAY, net.minecraft.world.item.component.TooltipDisplay.DEFAULT
+                .withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true));
         return icon;
     }
 

@@ -46,20 +46,20 @@ public final class HomeCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("sethome").requires(Perms.require(Perms.HOME))
                 .executes(ctx -> setHome(ctx, DEFAULT_HOME))
-                .then(Commands.argument("name", Args.word())
+                .then(Commands.argument("home", Args.word())
                         .suggests(OWN_HOMES)
-                        .executes(ctx -> setHome(ctx, Args.getWord(ctx, "name")))));
+                        .executes(ctx -> setHome(ctx, Args.getWord(ctx, "home")))));
 
         dispatcher.register(Commands.literal("home").requires(Perms.require(Perms.HOME))
                 .executes(ctx -> home(ctx, null))
-                .then(Commands.argument("name", Args.word())
+                .then(Commands.argument("home", Args.word())
                         .suggests(OWN_HOMES)
-                        .executes(ctx -> home(ctx, Args.getWord(ctx, "name")))));
+                        .executes(ctx -> home(ctx, Args.getWord(ctx, "home")))));
 
         dispatcher.register(Commands.literal("delhome").requires(Perms.require(Perms.HOME))
-                .then(Commands.argument("name", Args.word())
+                .then(Commands.argument("home", Args.word())
                         .suggests(OWN_HOMES)
-                        .executes(ctx -> delHome(ctx, Args.getWord(ctx, "name")))));
+                        .executes(ctx -> delHome(ctx, Args.getWord(ctx, "home")))));
 
         dispatcher.register(Commands.literal("homes").requires(Perms.require(Perms.HOME)).executes(HomeCommands::listHomes));
     }

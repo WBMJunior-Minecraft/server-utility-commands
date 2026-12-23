@@ -278,7 +278,9 @@ public final class PlayerAdminCommands {
             if (data.lastLocation() != null) line(out, "Last location", data.lastLocation().describe());
         }
         if (data.firstJoined() > 0) line(out, "First joined", Durations.ago(data.firstJoined()));
-        if (data.nick() != null && !data.nick().isBlank()) line(out, "Nickname", data.nick());
+        if (data.nick() != null && !data.nick().isBlank()) {
+            out.append("\n").append(Messages.info("Nickname: ")).append(net.wbmjunior.serverutilitycommands.player.Colors.parse(data.nick()));
+        }
         line(out, "Chat", PlayerActions.muteStatus(id));
         line(out, "Warnings", String.valueOf(data.warnings().size()));
         line(out, "Operator", server.getPlayerList().isOp(new NameAndId(id, name)) ? "yes" : "no");

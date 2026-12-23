@@ -99,12 +99,12 @@ public final class PruneCommands {
                         .executes(PruneCommands::listAreas)
                         .then(Commands.literal("list").executes(PruneCommands::listAreas))
                         .then(Commands.literal("add")
-                                .then(Commands.argument("name", Args.word()).suggests(AREAS)
+                                .then(Commands.argument("place", Args.word()).suggests(AREAS)
                                         .executes(ctx -> addArea(ctx, Config.get().worldPrune.protectRadiusChunks))
                                         .then(Commands.argument("radius", Args.integer(0, 256))
                                                 .executes(ctx -> addArea(ctx, Args.getInteger(ctx, "radius"))))))
                         .then(Commands.literal("remove")
-                                .then(Commands.argument("name", Args.word()).suggests(AREAS)
+                                .then(Commands.argument("place", Args.word()).suggests(AREAS)
                                         .executes(PruneCommands::removeArea))));
         dispatcher.register(prune);
     }
@@ -399,7 +399,7 @@ public final class PruneCommands {
 
     private static int addArea(CommandContext<CommandSourceStack> ctx, int radius) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        String name = Args.getWord(ctx, "name").toLowerCase(Locale.ROOT);
+        String name = Args.getWord(ctx, "place").toLowerCase(Locale.ROOT);
         PruneArea area = new PruneArea(WorldPrune.dimensionId((ServerLevel) player.level()),
                 (int) Math.floor(player.getX()), (int) Math.floor(player.getZ()), radius);
         boolean replaced = ServerDataStore.get().pruneAreas().put(name, area) != null;
@@ -410,7 +410,7 @@ public final class PruneCommands {
     }
 
     private static int removeArea(CommandContext<CommandSourceStack> ctx) {
-        String name = Args.getWord(ctx, "name").toLowerCase(Locale.ROOT);
+        String name = Args.getWord(ctx, "place").toLowerCase(Locale.ROOT);
         if (ServerDataStore.get().pruneAreas().remove(name) == null) {
             ctx.getSource().sendFailure(Messages.error("There's no protected place called %s.", name));
             return 0;
