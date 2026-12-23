@@ -1261,6 +1261,39 @@ final class CommandSelfTest {
             press(alice, ServerControlGui.CANCEL);
             check("the menu's cancel button calls it off", Restarts.next() == null);
             alice.closeContainer();
+
+            // Skipping an uptime restart moves it one period on, and skipping a daily one after that
+            // doesn't bring the skipped uptime restart back.
+            long started = net.wbmjunior.serverutilitycommands.ServerUtilityCommands.startedAt();
+            Config.Restarts saved = Config.get().restarts;
+            Config.Restarts both = new Config.Restarts();
+            both.everyHours = 1;
+            both.timeZone = "UTC";
+            java.time.LocalTime dailyTime = java.time.Instant.ofEpochMilli(started + 90 * 60_000L).atZone(java.time.ZoneOffset.UTC)
+                    .toLocalTime().withSecond(0).withNano(0);
+            both.dailyAt = new ArrayList<>(List.of(String.format("%02d:%02d", dailyTime.getHour(), dailyTime.getMinute())));
+            Config.get().restarts = both;
+            try {
+                now[0] = started + 30 * 60_000L;
+                Restarts.Next firstUp = Restarts.next();
+                check("the uptime restart comes first", firstUp != null && firstUp.reason() == Restarts.Reason.UPTIME
+                        && firstUp.at() == started + 3_600_000L);
+                Restarts.cancel(server);
+                Restarts.Next afterSkip = Restarts.next();
+                check("after skipping it, the daily restart is next", afterSkip != null && afterSkip.reason() == Restarts.Reason.DAILY);
+                Restarts.cancel(server);
+                now[0] = started + 65 * 60_000L;
+                Restarts.Next afterBoth = Restarts.next();
+                check("skipping the daily one too doesn't bring back the skipped uptime restart: "
+                        + (afterBoth == null ? "none" : afterBoth.reason() + " in " + afterBoth.millisLeft() / 60_000L + "m"),
+                        afterBoth != null && afterBoth.at() == started + 2 * 3_600_000L);
+                Config.Restarts onlyUptime = new Config.Restarts();
+                onlyUptime.everyHours = 6;
+                Restarts.Next moved = Restarts.scheduled(started + 7 * 3_600_000L, onlyUptime, started, started + 6 * 3_600_000L);
+                check("a skipped uptime restart comes again one period later", moved != null && moved.at() == started + 12 * 3_600_000L);
+            } finally {
+                Config.get().restarts = saved;
+            }
         } finally {
             Restarts.clock = realClock;
             Restarts.stopper = realStopper;

@@ -57,7 +57,8 @@ public final class Restarts {
     private static long manualAt = -1;
     private static String manualBy;
     /** A scheduled restart that was called off, so the next one is used instead. */
-    private static long skipped = -1;
+    /** Scheduled restart times an admin called off. Kept until the server restarts. */
+    private static final java.util.Set<Long> SKIPPED = new java.util.HashSet<>();
     /** The restart the warnings below were for. */
     private static long warnedFor = -1;
     private static final Set<Integer> WARNED = new HashSet<>();
@@ -129,13 +130,18 @@ public final class Restarts {
     public static Next next() {
         if (!available()) return null;
         long now = clock.getAsLong();
-        Next scheduled = scheduled(now, Config.get().restarts, ServerUtilityCommands.startedAt(), skipped);
+        Next scheduled = scheduled(now, Config.get().restarts, ServerUtilityCommands.startedAt(), SKIPPED);
         if (manualAt > 0 && (scheduled == null || manualAt <= scheduled.at())) return new Next(manualAt, Reason.ASKED, manualBy);
         return scheduled;
     }
 
     /** The next restart from the config alone, leaving out a time that was called off. */
     public static Next scheduled(long now, Config.Restarts settings, long startedAt, long skippedAt) {
+        return scheduled(now, settings, startedAt, skippedAt < 0 ? java.util.Set.of() : java.util.Set.of(skippedAt));
+    }
+
+    /** The next restart from the config alone, leaving out times that were called off. */
+    public static Next scheduled(long now, Config.Restarts settings, long startedAt, java.util.Set<Long> skipped) {
         Next best = null;
         if (!settings.dailyAt.isEmpty()) {
             ZoneId zone = TimeOfDay.zoneOrDefault(settings.timeZone);
@@ -145,16 +151,19 @@ public final class Restarts {
                 if (time == null) continue;
                 for (int day = 0; day <= 2; day++) {
                     long at = today.toLocalDate().plusDays(day).atTime(time).atZone(zone).toInstant().toEpochMilli();
-                    if (at <= now || at == skippedAt) continue;
+                    if (at <= now || skipped.contains(at)) continue;
                     if (best == null || at < best.at()) best = new Next(at, Reason.DAILY, null);
                     break;
                 }
             }
         }
         if (settings.everyHours > 0) {
-            long at = startedAt + settings.everyHours * 3_600_000L;
-            // Once its time has passed it fires on the next check, unless it was called off.
-            if (at != skippedAt && (best == null || at < best.at())) best = new Next(at, Reason.UPTIME, null);
+            long period = settings.everyHours * 3_600_000L;
+            long at = startedAt + period;
+            // A called-off uptime restart comes again one period later. Once a time that wasn't called off
+            // has passed, it fires on the next check.
+            while (skipped.contains(at)) at += period;
+            if (best == null || at < best.at()) best = new Next(at, Reason.UPTIME, null);
         }
         return best;
     }
@@ -179,7 +188,7 @@ public final class Restarts {
             manualAt = -1;
             manualBy = null;
         } else {
-            skipped = next.at();
+            SKIPPED.add(next.at());
         }
         boolean playersKnew = warnedFor == next.at() && !WARNED.isEmpty() || lastSecondShown >= 0;
         warnedFor = -1;
@@ -275,7 +284,7 @@ public final class Restarts {
                 ? "asked for by " + next.by() : next.reason() == Reason.DAILY ? "daily restart" : "uptime limit");
         manualAt = -1;
         manualBy = null;
-        skipped = -1;
+        SKIPPED.clear();
         warnedFor = -1;
         WARNED.clear();
         lastSecondShown = -1;
@@ -308,7 +317,7 @@ public final class Restarts {
     public static void clear() {
         manualAt = -1;
         manualBy = null;
-        skipped = -1;
+        SKIPPED.clear();
         warnedFor = -1;
         WARNED.clear();
         lastSecondShown = -1;

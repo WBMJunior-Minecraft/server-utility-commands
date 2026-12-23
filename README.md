@@ -191,7 +191,7 @@ Admins with the `prune` permission see a **World Prune** button on the `/admin` 
 
 If the admin's client also has SUC and one of these map mods, World Prune shows up on its full-screen map:
 
-- [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map): right-click for **Prune: barely visited chunks near here** (16 chunks around the spot) or **Prune: this chunk**. With a selection dragged on the map, there are also **barely visited chunks in selection** and **every chunk in selection**.
+- [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map): right-click for **Prune: barely visited chunks near here** (16 chunks around the spot) or **Prune: this chunk**. With a selection dragged on the map, they become **barely visited chunks in selection** and **every chunk in selection**.
 - [JourneyMap](https://modrinth.com/mod/journeymap): right-click for **near here** and **this chunk**.
 - [VoxelMap](https://modrinth.com/mod/voxelmap-updated): right-click for **near here** and **this chunk**. While its measuring tool is on, right-click another spot for **barely visited chunks in measured area** or **every chunk in measured area**.
 
