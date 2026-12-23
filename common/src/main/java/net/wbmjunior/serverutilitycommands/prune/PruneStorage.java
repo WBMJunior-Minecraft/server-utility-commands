@@ -68,6 +68,7 @@ final class PruneStorage {
      */
     boolean inUse(long key) {
         return chunkMapAccess.serverutilitycommands$getUpdatingChunkMap().containsKey(key)
+                || chunkMapAccess.serverutilitycommands$getUpdatingChunk(key) != null
                 || chunkMapAccess.serverutilitycommands$getPendingUnloads().containsKey(key)
                 || level.getForcedChunks().contains(key)
                 || entityManager.serverutilitycommands$getChunkLoadStatuses().containsKey(key);

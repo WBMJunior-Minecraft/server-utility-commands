@@ -6,6 +6,7 @@ import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 /**
  * Lets World Prune see which chunks are in memory (or still being unloaded), so it never touches a
@@ -15,6 +16,10 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ChunkMapPruneAccessor {
     @Accessor("updatingChunkMap")
     Long2ObjectLinkedOpenHashMap<ChunkHolder> serverutilitycommands$getUpdatingChunkMap();
+
+    /** The same question through the game's own method, which mods that keep chunks their own way (C2ME) answer too. */
+    @Invoker("getUpdatingChunkIfPresent")
+    ChunkHolder serverutilitycommands$getUpdatingChunk(long key);
 
     @Accessor("pendingUnloads")
     Long2ObjectLinkedOpenHashMap<ChunkHolder> serverutilitycommands$getPendingUnloads();

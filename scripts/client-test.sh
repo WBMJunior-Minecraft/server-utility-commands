@@ -27,7 +27,12 @@ max-tick-time=-1
 P
 printf 'onboardAccessibility:false\npauseOnLostFocus:false\nguiScale:2\ntutorialStep:none\nrenderDistance:4\njoinedFirstServer:true\nskipMultiplayerWarning:true\nnarrator:0\nsoundCategory_master:0.0\n' > "$client/options.txt"
 args=(-PtestPort="$port" -PprobePort="$probes" --console=plain)
-./gradlew ":$loader:clienttestClasses" "${args[@]}" -q || exit 1
+# Maven Central sometimes turns build servers away for a moment, so the first build gets a few tries.
+for try in 1 2 3; do
+  ./gradlew ":$loader:clienttestClasses" "${args[@]}" -q && break
+  [ $try = 3 ] && exit 1
+  sleep $((try * 20))
+done
 ./gradlew ":$loader:runClientTestServer" "${args[@]}" > "$loader-client-test-server.log" 2>&1 < /dev/null &
 pid=$!
 for _ in $(seq 240); do
