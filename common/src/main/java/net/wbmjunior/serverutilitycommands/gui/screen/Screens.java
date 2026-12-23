@@ -29,7 +29,7 @@ final class Screens {
         viewer.closeContainer();
         viewer.sendSystemMessage(Component.literal("[Click to " + what + "]").withStyle(style -> style
                 .withColor(ChatFormatting.YELLOW)
-                .withClickEvent(new ClickEvent.SuggestCommand(command))
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal(command)))));
+                .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(command)))));
     }
 }

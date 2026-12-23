@@ -57,9 +57,9 @@ public final class PlayerPanel extends Gui {
         Icon head = Icon.head(player, Component.literal(name).withStyle(ChatFormatting.GOLD))
                 .line("Health %.1f of %.1f, food %d".formatted(player.getHealth(), player.getMaxHealth(),
                         player.getFoodData().getFoodLevel()))
-                .line("Game mode: " + player.gameMode().getName())
+                .line("Game mode: " + player.gameMode.getGameModeForPlayer().getName())
                 .line("At %d, %d, %d in %s".formatted(player.getBlockX(), player.getBlockY(), player.getBlockZ(),
-                        player.level().dimension().identifier().getPath()))
+                        player.level().dimension().location().getPath()))
                 .line("Ping: " + player.connection.latency() + " ms")
                 .line(PlayerActions.muteStatus(target))
                 .line("Warnings: " + PlayerDataStore.get(target).warnings().size());
@@ -91,7 +91,7 @@ public final class PlayerPanel extends Gui {
                 viewer.sendSystemMessage(Messages.success("Fed %s", name));
             });
         }
-        GameType mode = player.gameMode();
+        GameType mode = player.gameMode.getGameModeForPlayer();
         GameType next = switch (mode) {
             case SURVIVAL -> GameType.CREATIVE;
             case CREATIVE -> GameType.ADVENTURE;

@@ -203,7 +203,7 @@ public final class GroupActionCommands {
         List<String> moved = new ArrayList<>();
         for (ServerPlayer p : picked.players()) {
             if (p == to) continue;
-            if (move(p, to.level(), to.getX(), to.getY(), to.getZ(), p.getYRot(), p.getXRot())) {
+            if (move(p, to.serverLevel(), to.getX(), to.getY(), to.getZ(), p.getYRot(), p.getXRot())) {
                 moved.add(p.getName().getString());
                 p.sendSystemMessage(Messages.info("An operator sent you to %s", to.getName().getString()));
             }

@@ -2,7 +2,7 @@
   "required": false,
   "minVersion": "0.8",
   "package": "net.wbmjunior.serverutilitycommands.compat.voxelmap.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "plugin": "net.wbmjunior.serverutilitycommands.compat.OptionalMixins",
   "injectors": {
     "defaultRequire": 0

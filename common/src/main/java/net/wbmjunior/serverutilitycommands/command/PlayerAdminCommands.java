@@ -1,5 +1,6 @@
 package net.wbmjunior.serverutilitycommands.command;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -10,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
+import net.wbmjunior.serverutilitycommands.compat.NameAndId;
 import net.minecraft.stats.Stats;
 import net.wbmjunior.serverutilitycommands.data.Mute;
 import net.wbmjunior.serverutilitycommands.data.PlayerData;
@@ -265,8 +266,8 @@ public final class PlayerAdminCommands {
         if (player != null) {
             line(out, "Health", "%.1f / %.1f, food %d".formatted(player.getHealth(), player.getMaxHealth(),
                     player.getFoodData().getFoodLevel()));
-            line(out, "Game mode", player.gameMode().getName());
-            line(out, "Location", "%s %d, %d, %d".formatted(player.level().dimension().identifier(),
+            line(out, "Game mode", player.gameMode.getGameModeForPlayer().getName());
+            line(out, "Location", "%s %d, %d, %d".formatted(player.level().dimension().location(),
                     player.getBlockX(), player.getBlockY(), player.getBlockZ()));
             line(out, "Ping", player.connection.latency() + " ms");
             line(out, "Address", player.getIpAddress());
@@ -283,8 +284,8 @@ public final class PlayerAdminCommands {
         }
         line(out, "Chat", PlayerActions.muteStatus(id));
         line(out, "Warnings", String.valueOf(data.warnings().size()));
-        line(out, "Operator", server.getPlayerList().isOp(new NameAndId(id, name)) ? "yes" : "no");
-        if (server.getPlayerList().getBans().isBanned(new NameAndId(id, name))) line(out, "Banned", "yes");
+        line(out, "Operator", server.getPlayerList().isOp(new GameProfile(id, name)) ? "yes" : "no");
+        if (server.getPlayerList().getBans().isBanned(new GameProfile(id, name))) line(out, "Banned", "yes");
         return out;
     }
 

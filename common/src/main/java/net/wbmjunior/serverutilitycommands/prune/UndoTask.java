@@ -140,7 +140,7 @@ final class UndoTask implements WorldPrune.Task {
             }
             if (storage.inUse(chunk.key())) {
                 skipped.add(chunk.key());
-            } else if (current.isPresent() && current.get().getLongOr("InhabitedTime", 0L) > 0L) {
+            } else if (current.isPresent() && current.get().getLong("InhabitedTime") > 0L) {
                 changed.add(chunk.key());
             } else {
                 storage.restore(chunk);

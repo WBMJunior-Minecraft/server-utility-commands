@@ -23,7 +23,7 @@ public final class ServerUtilityCommandsFabric implements ModInitializer {
         ServerUtilityCommands.init(FabricLoader.getInstance().getConfigDir());
         Perms.setBridge(FabricPermissions.find());
         // The chat menu's list of actions only goes to players whose game has this mod.
-        PayloadTypeRegistry.clientboundPlay().register(ChatMenuPayload.TYPE, ChatMenuPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(ChatMenuPayload.TYPE, ChatMenuPayload.CODEC);
         ChatMenu.sender = (player, payload) -> {
             if (ServerPlayNetworking.canSend(player, ChatMenuPayload.TYPE)) ServerPlayNetworking.send(player, payload);
         };

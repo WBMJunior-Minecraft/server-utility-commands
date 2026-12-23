@@ -1,11 +1,12 @@
 plugins {
     id 'multiloader-loader'
-    id 'net.fabricmc.fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
 }
 dependencies {
     minecraft("com.mojang:minecraft:${minecraft_version}")
-    implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
+    mappings(loom.officialMojangMappings())
+    modImplementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
 }
 
 loom {
@@ -45,18 +46,5 @@ sourceSets.configureEach {
                 attribute(loaderAttribute, 'fabric')
             }
         }
-    }
-}
-
-// A client game test that opens a real game window in a fresh world and works the right-click chat
-// menu. Run it with :fabric:runClientGameTest -Pmc=26.4. It isn't part of the mod's jar, and it's only
-// set up for the newest version, which is the one tested by hand.
-if (minecraft_version == '26.4') fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = "${mod_id}-test"
-        enableGameTests = false
-        enableClientGameTests = true
-        eula = true
     }
 }

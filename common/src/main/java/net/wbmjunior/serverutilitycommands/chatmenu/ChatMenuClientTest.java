@@ -3,9 +3,9 @@ package net.wbmjunior.serverutilitycommands.chatmenu;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.multiplayer.chat.GuiMessageTag;
+import net.wbmjunior.serverutilitycommands.compat.MouseButtonEvent;
+import net.wbmjunior.serverutilitycommands.compat.MouseButtonInfo;
+import net.minecraft.client.GuiMessageTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
@@ -33,11 +33,11 @@ public final class ChatMenuClientTest {
         ChatMenuClient.testing = true;
         ChatMenuClient.receive(List.of(ChatMenu.DELETE, ChatMenu.DELETE_RECENT, ChatMenu.MUTE, ChatMenu.WARN,
                 ChatMenu.KICK, ChatMenu.ADMIN));
-        ClientChat.get().addPlayerMessage(Component.literal("<Bob> a message to act on"), signature((byte) 9),
+        ClientChat.get().addMessage(Component.literal("<Bob> a message to act on"), signature((byte) 9),
                 GuiMessageTag.chatNotSecure());
-        ClientChat.get().addClientSystemMessage(Component.literal("a system line"));
-        screen = new ChatScreen("", false);
-        mc.setScreenAndShow(screen);
+        ClientChat.get().addMessage(Component.literal("a system line"));
+        screen = new ChatScreen("");
+        mc.setScreen(screen);
     }
 
     /** Step two, a few frames later: right-clicks lines and works the menu. Returns the number of failed checks. */
@@ -45,27 +45,27 @@ public final class ChatMenuClientTest {
         failures = 0;
         check("the menu is drawn with the chat", ChatMenuClient.drawn());
         double[] system = ChatMenuClient.newestLine();
-        check("right-clicking a system line opens no menu", !screen.mouseClicked(rightClick(system), false)
+        check("right-clicking a system line opens no menu", !ClientKeys.click(screen, rightClick(system))
                 && !ChatMenuClient.isOpen());
-        ClientChat.get().addPlayerMessage(Component.literal("<Bob> the newest message"), signature((byte) 5),
+        ClientChat.get().addMessage(Component.literal("<Bob> the newest message"), signature((byte) 5),
                 GuiMessageTag.chatNotSecure());
         double[] at = ChatMenuClient.newestLine();
-        check("right-clicking a player's message opens the menu", screen.mouseClicked(rightClick(at), false)
+        check("right-clicking a player's message opens the menu", ClientKeys.click(screen, rightClick(at))
                 && ChatMenuClient.isOpen());
         List<String> labels = ChatMenuClient.labels();
         check("a message from someone not online offers delete only: " + labels,
                 labels.equals(List.of("Delete message", "Cancel")));
-        check("Escape closes the menu but not the chat", screen.keyPressed(ClientKeys.escape())
+        check("Escape closes the menu but not the chat", ClientKeys.press(screen, ClientKeys.escape())
                 && !ChatMenuClient.isOpen() && ClientChat.screen() == screen);
-        screen.mouseClicked(rightClick(at), false);
+        ClientKeys.click(screen, rightClick(at));
         double[] cancel = ChatMenuClient.rowCenter(1);
-        screen.mouseClicked(new MouseButtonEvent(cancel[0], cancel[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+        ClientKeys.click(screen, new MouseButtonEvent(cancel[0], cancel[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)));
         check("Cancel closes the menu", !ChatMenuClient.isOpen());
-        screen.mouseClicked(rightClick(at), false);
-        screen.mouseClicked(new MouseButtonEvent(2, 2, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+        ClientKeys.click(screen, rightClick(at));
+        ClientKeys.click(screen, new MouseButtonEvent(2, 2, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)));
         check("clicking away closes the menu", !ChatMenuClient.isOpen());
         ChatMenuClient.receive(List.of());
-        check("no menu once the server allows no actions", !screen.mouseClicked(rightClick(at), false)
+        check("no menu once the server allows no actions", !ClientKeys.click(screen, rightClick(at))
                 && !ChatMenuClient.isOpen());
         mapMixin("Xaero's World Map", "xaero.map.gui.GuiMap");
         mapMixin("VoxelMap", "com.mamiyaotaru.voxelmap.persistent.GuiPersistentMap");
@@ -95,7 +95,7 @@ public final class ChatMenuClientTest {
     public static boolean openForPicture() {
         ChatMenuClient.testing = true;
         ChatMenuClient.receive(List.of(ChatMenu.DELETE, ChatMenu.MUTE));
-        return screen.mouseClicked(rightClick(ChatMenuClient.newestLine()), false) && ChatMenuClient.isOpen();
+        return ClientKeys.click(screen, rightClick(ChatMenuClient.newestLine())) && ChatMenuClient.isOpen();
     }
 
     private static MessageSignature signature(byte fill) {
@@ -138,14 +138,14 @@ public final class ChatMenuClientTest {
     /** Opens the chat screen. */
     public static void openChat() {
         ChatMenuClient.testing = false;
-        screen = new ChatScreen("", false);
-        Minecraft.getInstance().setScreenAndShow(screen);
+        screen = new ChatScreen("");
+        Minecraft.getInstance().setScreen(screen);
     }
 
     /** Right-clicks the newest chat line and returns the menu's rows, or an empty list if none opened. */
     public static List<String> rightClickNewest() {
         if (screen == null) return List.of();
-        screen.mouseClicked(rightClick(ChatMenuClient.newestLine()), false);
+        ClientKeys.click(screen, rightClick(ChatMenuClient.newestLine()));
         return ChatMenuClient.isOpen() ? ChatMenuClient.labels() : List.of();
     }
 
@@ -154,7 +154,7 @@ public final class ChatMenuClientTest {
         int row = ChatMenuClient.labels().indexOf(label);
         if (row < 0 || !ChatMenuClient.isOpen()) return false;
         double[] at = ChatMenuClient.rowCenter(row);
-        screen.mouseClicked(new MouseButtonEvent(at[0], at[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+        ClientKeys.click(screen, new MouseButtonEvent(at[0], at[1], new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0)));
         return true;
     }
 
@@ -164,7 +164,7 @@ public final class ChatMenuClientTest {
     }
 
     public static void closeChat() {
-        Minecraft.getInstance().setScreenAndShow(null);
+        Minecraft.getInstance().setScreen(null);
         screen = null;
     }
 }

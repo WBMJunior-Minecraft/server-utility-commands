@@ -25,7 +25,7 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
@@ -148,7 +148,7 @@ public final class SucSweepGameTest implements FabricClientGameTest {
                     send(context, "admin");
                     context.waitTicks(5);
                     String home = context.computeOnClient(SucSweepGameTest::screenTitle);
-                    context.runOnClient(client -> click(client, page, 0, ContainerInput.PICKUP));
+                    context.runOnClient(client -> click(client, page, 0, ClickType.PICKUP));
                     context.waitTicks(5);
                     String after = context.computeOnClient(SucSweepGameTest::screenTitle);
                     if (after == null || after.equals(home)) pagesThatDidNotOpen.add(page + " (" + home + " -> " + after + ")");
@@ -160,8 +160,8 @@ public final class SucSweepGameTest implements FabricClientGameTest {
                 server.runCommand("gamemode creative " + name);
                 send(context, "admin");
                 context.waitTicks(5);
-                for (ContainerInput input : List.of(ContainerInput.SWAP, ContainerInput.THROW, ContainerInput.CLONE, ContainerInput.QUICK_MOVE,
-                        ContainerInput.PICKUP_ALL, ContainerInput.QUICK_CRAFT)) {
+                for (ClickType input : List.of(ClickType.SWAP, ClickType.THROW, ClickType.CLONE, ClickType.QUICK_MOVE,
+                        ClickType.PICKUP_ALL, ClickType.QUICK_CRAFT)) {
                     for (int slot : List.of(AdminHome.STATUS, AdminHome.DAY, AdminHome.BROADCAST)) {
                         context.runOnClient(client -> click(client, slot, 0, input));
                         context.runOnClient(client -> click(client, slot, 1, input));
@@ -198,16 +198,16 @@ public final class SucSweepGameTest implements FabricClientGameTest {
                 });
                 check("/invsee shows Bob's diamonds in the game", bobHotbar >= 0);
                 if (bobHotbar >= 0) {
-                    context.runOnClient(client -> click(client, bobHotbar, 0, ContainerInput.PICKUP));
+                    context.runOnClient(client -> click(client, bobHotbar, 0, ClickType.PICKUP));
                     context.waitTicks(2);
-                    context.runOnClient(client -> click(client, rows + 5, 0, ContainerInput.PICKUP));
+                    context.runOnClient(client -> click(client, rows + 5, 0, ClickType.PICKUP));
                     context.waitTicks(5);
                     int[] counts = server.computeOnServer(s -> new int[] {
                             s.getPlayerList().getPlayerByName("Bob").getInventory().countItem(Items.DIAMOND),
                             s.getPlayerList().getPlayerByName(name).getInventory().countItem(Items.DIAMOND)});
                     check("taking Bob's diamonds through /invsee moves all 10 and makes none: Bob " + counts[0] + ", staff " + counts[1],
                             counts[0] == 0 && counts[1] == 10);
-                    context.runOnClient(client -> click(client, rows + 5, 0, ContainerInput.QUICK_MOVE));
+                    context.runOnClient(client -> click(client, rows + 5, 0, ClickType.QUICK_MOVE));
                     context.waitTicks(5);
                     counts = server.computeOnServer(s -> new int[] {
                             s.getPlayerList().getPlayerByName("Bob").getInventory().countItem(Items.DIAMOND),
@@ -356,7 +356,7 @@ public final class SucSweepGameTest implements FabricClientGameTest {
         return out;
     }
 
-    private static void click(Minecraft client, int slot, int button, ContainerInput input) {
+    private static void click(Minecraft client, int slot, int button, ClickType input) {
         AbstractContainerMenu menu = client.player.containerMenu;
         if (menu == client.player.inventoryMenu) return;
         client.gameMode.handleContainerInput(menu.containerId, slot, button, input, client.player);

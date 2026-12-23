@@ -83,7 +83,7 @@ final class PruneBackups {
     static List<ChunkBackup> readChunks(Path folder, int index, LongPredicate keep) throws IOException {
         CompoundTag root = NbtIo.readCompressed(chunkFile(folder, index), NbtAccounter.unlimitedHeap());
         List<ChunkBackup> chunks = new ArrayList<>();
-        for (Tag entry : root.getListOrEmpty("chunks")) {
+        for (Tag entry : root.getList("chunks", Tag.TAG_COMPOUND)) {
             if (!(entry instanceof CompoundTag tag)) continue;
             ChunkBackup chunk = ChunkBackup.fromTag(tag);
             if (keep.test(chunk.key())) chunks.add(chunk);

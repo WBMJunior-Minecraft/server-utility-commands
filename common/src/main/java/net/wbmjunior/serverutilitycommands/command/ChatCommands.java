@@ -93,7 +93,7 @@ public final class ChatCommands {
             said.withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.STRIKETHROUGH);
             details.append("\nDeleted by " + entry.deletedBy());
         }
-        said.withStyle(style -> style.withHoverEvent(new HoverEvent.ShowText(details)));
+        said.withStyle(style -> style.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, details)));
         return out.append(said);
     }
 

@@ -4,12 +4,12 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.multiplayer.chat.GuiMessage;
+import net.minecraft.client.GuiMessage;
 import net.minecraft.network.chat.MessageSignature;
 import net.wbmjunior.serverutilitycommands.compat.ClientChat;
 import net.wbmjunior.serverutilitycommands.mixin.ChatComponentAccessor;
@@ -163,9 +163,9 @@ public final class ChatMenuClient {
         List<String> allowed = allowed();
         if (allowed.isEmpty() || !canDraw) return false;
         Minecraft mc = Minecraft.getInstance();
-        GuiMessage.Line line = lineAt(ClientChat.get(), x, y, mc.getWindow().getGuiScaledHeight());
+        GuiMessage line = messageAt(ClientChat.get(), x, y, mc.getWindow().getGuiScaledHeight());
         if (line == null) return false;
-        MessageSignature key = line.parent().signature();
+        MessageSignature key = line.signature();
         // System messages and the game's own lines have no signature and get no menu.
         if (key == null) return false;
         UUID sender = SENDERS.get(key);
@@ -176,7 +176,7 @@ public final class ChatMenuClient {
         if (sender != null && mc.getConnection() != null) {
             PlayerInfo info = mc.getConnection().getPlayerInfo(sender);
             if (info != null) {
-                name = info.getProfile().name();
+                name = info.getProfile().getName();
                 online = true;
             }
         }
@@ -255,7 +255,7 @@ public final class ChatMenuClient {
     }
 
     /** Draws the menu over the open chat. */
-    public static void draw(GuiGraphicsExtractor graphics) {
+    public static void draw(GuiGraphics graphics) {
         canDraw = true;
         if (!open) return;
         Minecraft mc = Minecraft.getInstance();
@@ -265,16 +265,20 @@ public final class ChatMenuClient {
         int height = height();
         int x = left(window, width);
         int y = top(window, height);
-        graphics.nextStratum();
+        // Above the chat and its suggestions.
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, 500.0F);
         graphics.fill(x, y, x + width, y + height, BACKGROUND);
-        graphics.outline(x, y, width, height, BORDER);
-        graphics.text(font, title, x + PAD, y + PAD + 2, TITLE);
-        int hovered = rowAt(mc.mouseHandler.getScaledXPos(window), mc.mouseHandler.getScaledYPos(window));
+        graphics.renderOutline(x, y, width, height, BORDER);
+        graphics.drawString(font, title, x + PAD, y + PAD + 2, TITLE);
+        int hovered = rowAt(mc.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth(),
+                mc.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight());
         for (int i = 0; i < items.size(); i++) {
             int rowTop = y + PAD + ROW + i * ROW;
             if (i == hovered) graphics.fill(x + 1, rowTop, x + width - 1, rowTop + ROW, HOVER);
-            graphics.text(font, items.get(i).label(), x + PAD + 4, rowTop + 2, items.get(i).color());
+            graphics.drawString(font, items.get(i).label(), x + PAD + 4, rowTop + 2, items.get(i).color());
         }
+        graphics.pose().popPose();
     }
 
     private static int width(Font font) {
@@ -312,8 +316,8 @@ public final class ChatMenuClient {
         return row >= 0 && row < items.size() ? row : -2;
     }
 
-    /** The chat line under the mouse while the chat is open, worked out the way the game lays it out. */
-    private static GuiMessage.Line lineAt(ChatComponent chat, double mouseX, double mouseY, int guiHeight) {
+    /** The chat message under the mouse while the chat is open, worked out the way the game lays it out. */
+    private static GuiMessage messageAt(ChatComponent chat, double mouseX, double mouseY, int guiHeight) {
         ChatComponentAccessor access = (ChatComponentAccessor) chat;
         double scale = access.serverutilitycommands$scale();
         if (scale <= 0) return null;
@@ -328,6 +332,6 @@ public final class ChatMenuClient {
         int scroll = access.serverutilitycommands$scroll();
         int shown = Math.min(lines.size() - scroll, chat.getLinesPerPage());
         if (fromBottom < 0 || fromBottom >= shown) return null;
-        return lines.get(fromBottom + scroll);
+        return ClientChat.messageOf(chat, fromBottom + scroll);
     }
 }

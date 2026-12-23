@@ -7,8 +7,8 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.storage.LevelData;
 import net.wbmjunior.serverutilitycommands.data.ServerDataStore;
 import net.wbmjunior.serverutilitycommands.data.StoredLocation;
 import net.wbmjunior.serverutilitycommands.teleport.Teleports;
@@ -28,10 +28,10 @@ public final class SpawnCommands {
     public static StoredLocation spawnPoint(MinecraftServer server) {
         StoredLocation set = ServerDataStore.get().spawn();
         if (set != null) return set;
-        LevelData.RespawnData world = server.getRespawnData();
-        BlockPos pos = world.pos();
-        return new StoredLocation(world.dimension().identifier().toString(),
-                pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, world.yaw(), world.pitch());
+        ServerLevel world = server.overworld();
+        BlockPos pos = world.getSharedSpawnPos();
+        return new StoredLocation(world.dimension().location().toString(),
+                pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, world.getSharedSpawnAngle(), 0);
     }
 
     private static int spawn(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {

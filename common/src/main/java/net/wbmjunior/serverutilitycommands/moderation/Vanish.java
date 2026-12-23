@@ -133,10 +133,10 @@ public final class Vanish {
 
     /** Makes the server re-check, for everyone nearby, whether they should see this player. */
     private static void refreshTracking(ServerPlayer player) {
-        Object tracked = ((ChunkMapAccessor) player.level().getChunkSource().chunkMap)
+        Object tracked = ((ChunkMapAccessor) player.serverLevel().getChunkSource().chunkMap)
                 .serverutilitycommands$getEntityMap().get(player.getId());
         if (!(tracked instanceof TrackedEntityInvoker invoker)) return;
-        for (ServerPlayer viewer : player.level().players()) {
+        for (ServerPlayer viewer : player.serverLevel().players()) {
             if (viewer != player) invoker.serverutilitycommands$updatePlayer(viewer);
         }
     }

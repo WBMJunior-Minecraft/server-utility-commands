@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ResolvableProfile;
 
@@ -32,15 +33,14 @@ public final class Icon {
         Icon icon = new Icon(new ItemStack(item));
         icon.stack.set(DataComponents.CUSTOM_NAME, plain(name));
         // A menu icon is a button: the item's own lines, like a head's "When on Head", don't belong on it.
-        icon.stack.set(DataComponents.TOOLTIP_DISPLAY, net.minecraft.world.item.component.TooltipDisplay.DEFAULT
-                .withHidden(DataComponents.ATTRIBUTE_MODIFIERS, true));
+        icon.stack.set(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
         return icon;
     }
 
     /** The player's own head, with their skin. */
     public static Icon head(ServerPlayer player, Component name) {
         Icon icon = of(Items.PLAYER_HEAD, name);
-        icon.stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(player.getGameProfile()));
+        icon.stack.set(DataComponents.PROFILE, new ResolvableProfile(player.getGameProfile()));
         return icon;
     }
 

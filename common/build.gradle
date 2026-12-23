@@ -13,13 +13,9 @@ neoForge {
 }
 
 
-// Version-specific code. 26.4 changed how commands declare argument suggestions, so a small
-// compat class exists once per side of that change.
-def compatDir = (minecraft_version ==~ /26\.[0-3](\..*)?/) ? 'pre26_4' : 'mc26_4'
-sourceSets.main.java.srcDir("src/compat/${compatDir}/java")
-// 26.2 moved the chat into the HUD and the open screen into the GUI.
-def hudCompatDir = (minecraft_version ==~ /26\.[0-1](\..*)?/) ? 'pre26_2' : 'mc26_2'
-sourceSets.main.java.srcDir("src/compat/${hudCompatDir}/java")
+// Version-specific code: the classes that exist once per Minecraft version on the master branch, plus the
+// stand-ins 1.21.1 needs for newer game classes, so the rest of the code stays close to master's.
+sourceSets.main.java.srcDir("src/compat/mc1_21_1/java")
 
 dependencies {
     // Fabric and NeoForge both bundle Fabric Mixin and MixinExtras, so common code can use them.

@@ -8,9 +8,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.storage.EntityStorage;
-import net.minecraft.world.level.chunk.storage.IOWorker;
 import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 import net.wbmjunior.serverutilitycommands.mixin.ChunkMapPruneAccessor;
+import net.wbmjunior.serverutilitycommands.mixin.ChunkStorageAccessor;
 import net.wbmjunior.serverutilitycommands.mixin.EntityManagerAccessor;
 import net.wbmjunior.serverutilitycommands.mixin.EntityStorageAccessor;
 import net.wbmjunior.serverutilitycommands.mixin.PoiManagerAccessor;
@@ -69,7 +69,7 @@ final class PruneStorage {
     boolean inUse(long key) {
         return chunkMapAccess.serverutilitycommands$getUpdatingChunkMap().containsKey(key)
                 || chunkMapAccess.serverutilitycommands$getPendingUnloads().containsKey(key)
-                || level.getForceLoadedChunks().contains(key)
+                || level.getForcedChunks().contains(key)
                 || entityManager.serverutilitycommands$getChunkLoadStatuses().containsKey(key);
     }
 
@@ -77,7 +77,7 @@ final class PruneStorage {
     void forEachInUse(java.util.function.LongConsumer action) {
         chunkMapAccess.serverutilitycommands$getUpdatingChunkMap().keySet().forEach(action);
         chunkMapAccess.serverutilitycommands$getPendingUnloads().keySet().forEach(action);
-        level.getForceLoadedChunks().forEach(action);
+        level.getForcedChunks().forEach(action);
         entityManager.serverutilitycommands$getChunkLoadStatuses().keySet().forEach(action);
     }
 
@@ -96,13 +96,13 @@ final class PruneStorage {
         return chunkMap.read(new ChunkPos(ChunkKeys.x(key), ChunkKeys.z(key)));
     }
 
-    /** Removes a chunk from the saved world. The next visit generates it fresh. */
+    /** Removes a chunk from the saved world (writing nothing clears its place in the file). The next visit generates it fresh. */
     void delete(long key) {
         ChunkPos pos = new ChunkPos(ChunkKeys.x(key), ChunkKeys.z(key));
-        chunkMap.write(pos, IOWorker.STORE_EMPTY);
-        entities.write(pos, IOWorker.STORE_EMPTY);
+        chunkMap.write(pos, null);
+        entities.write(pos, null);
         emptyEntityChunks.add(key);
-        poi.write(pos, IOWorker.STORE_EMPTY);
+        poi.write(pos, null);
         forget(key);
     }
 
@@ -110,15 +110,15 @@ final class PruneStorage {
     void restore(ChunkBackup backup) {
         long key = backup.key();
         ChunkPos pos = new ChunkPos(ChunkKeys.x(key), ChunkKeys.z(key));
-        chunkMap.write(pos, backup.region() == null ? IOWorker.STORE_EMPTY : () -> backup.region().copy());
+        chunkMap.write(pos, backup.region() == null ? null : backup.region().copy());
         if (backup.entities() == null) {
-            entities.write(pos, IOWorker.STORE_EMPTY);
+            entities.write(pos, null);
             emptyEntityChunks.add(key);
         } else {
             entities.write(pos, backup.entities().copy());
             emptyEntityChunks.remove(key);
         }
-        poi.write(pos, backup.poi() == null ? IOWorker.STORE_EMPTY : () -> backup.poi().copy());
+        poi.write(pos, backup.poi() == null ? null : backup.poi().copy());
         forget(key);
     }
 
@@ -127,19 +127,16 @@ final class PruneStorage {
         chunkMapAccess.serverutilitycommands$getChunkTypeCache().remove(key);
         int x = ChunkKeys.x(key);
         int z = ChunkKeys.z(key);
-        for (int y = level.getMinSectionY(); y <= level.getMaxSectionY(); y++) {
-            poiAccess.serverutilitycommands$getStorage().remove(SectionPos.asLong(x, y, z));
+        for (int y = level.getMinSection(); y < level.getMaxSection(); y++) {
+            long section = SectionPos.asLong(x, y, z);
+            poiAccess.serverutilitycommands$getStorage().remove(section);
+            poiAccess.serverutilitycommands$getDirtySections().remove(section);
         }
-        poiAccess.serverutilitycommands$getDirtyChunks().remove(key);
         ((PoiManagerAccessor) poiManager).serverutilitycommands$getCheckedChunks().remove(key);
-        synchronized (poiAccess.serverutilitycommands$getLoadLock()) {
-            poiAccess.serverutilitycommands$getLoadedChunks().remove(key);
-            poiAccess.serverutilitycommands$getPendingLoads().remove(key);
-        }
     }
 
     /** Finishes every queued write to disk. */
     CompletableFuture<Void> flush() {
-        return CompletableFuture.allOf(chunkMap.synchronize(true), entities.synchronize(true), poi.synchronize(true));
+        return CompletableFuture.allOf(((ChunkStorageAccessor) chunkMap).serverutilitycommands$getWorker().synchronize(true), entities.synchronize(true), poi.synchronize(true));
     }
 }

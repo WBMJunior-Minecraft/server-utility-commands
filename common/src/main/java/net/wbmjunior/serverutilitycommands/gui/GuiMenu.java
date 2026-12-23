@@ -3,7 +3,7 @@ package net.wbmjunior.serverutilitycommands.gui;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 
@@ -35,7 +35,7 @@ public final class GuiMenu extends ChestMenu {
     }
 
     @Override
-    public void clicked(int slot, int button, ContainerInput input, Player player) {
+    public void clicked(int slot, int button, ClickType input, Player player) {
         String kind = input.name();
         boolean simpleClick = kind.equals("PICKUP") || kind.equals("QUICK_MOVE");
         if (simpleClick && slot >= 0 && slot < gui.rows() * 9) {

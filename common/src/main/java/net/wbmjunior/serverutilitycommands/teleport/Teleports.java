@@ -15,7 +15,9 @@ public final class Teleports {
     /** Teleports the player and remembers where they were, for /back. */
     public static boolean teleport(ServerPlayer player, ServerLevel level, double x, double y, double z, float yaw, float pitch) {
         StoredLocation from = StoredLocation.of(player);
-        boolean moved = player.teleportTo(level, x, y, z, Set.of(), yaw, pitch, false);
+        boolean moved = player.teleportTo(level, x, y, z, Set.of(), yaw, pitch)
+                // 1.21.1 says yes even when another mod stopped the change of dimension.
+                && player.level() == level;
         if (moved) {
             PlayerDataStore.get(player.getUUID()).setBack(from);
             PlayerDataStore.save(player.getUUID());
@@ -24,7 +26,7 @@ public final class Teleports {
     }
 
     public static boolean teleport(ServerPlayer player, ServerPlayer destination) {
-        return teleport(player, destination.level(), destination.getX(), destination.getY(), destination.getZ(),
+        return teleport(player, destination.serverLevel(), destination.getX(), destination.getY(), destination.getZ(),
                 destination.getYRot(), destination.getXRot());
     }
 

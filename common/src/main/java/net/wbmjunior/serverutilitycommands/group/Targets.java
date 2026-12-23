@@ -17,9 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.server.players.NameAndId;
+import net.wbmjunior.serverutilitycommands.compat.NameAndId;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.PlayerTeam;
 import net.wbmjunior.serverutilitycommands.compat.Suggestions;
@@ -92,7 +91,7 @@ public final class Targets {
 
     /** Whether a command source may use selectors, which player lists count as. */
     public static boolean canUseSelectors(CommandSourceStack source) {
-        return source.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS);
+        return source.hasPermission(2);
     }
 
     /** The players a list argument picked. Online-only: offline group members are skipped and counted. */
@@ -215,7 +214,7 @@ public final class Targets {
                     String wanted = value.contains(":") ? value.toLowerCase(Locale.ROOT) : "minecraft:" + value.toLowerCase(Locale.ROOT);
                     boolean found = false;
                     for (ServerLevel level : server.getAllLevels()) {
-                        if (!level.dimension().identifier().toString().equals(wanted)) continue;
+                        if (!level.dimension().location().toString().equals(wanted)) continue;
                         found = true;
                         for (ServerPlayer p : online) if (p.level() == level) into.putIfAbsent(p.getUUID(), of(p));
                     }
@@ -257,7 +256,8 @@ public final class Targets {
             return;
         }
         if (!keepOffline) throw error("%s isn't online", entry);
-        Optional<NameAndId> known = server.services().nameToIdCache().get(entry);
+        Optional<NameAndId> known = server.getProfileCache() == null ? Optional.empty()
+                : server.getProfileCache().get(entry).map(NameAndId::new);
         if (known.isEmpty()) throw error("Nobody called %s has played here", entry);
         into.putIfAbsent(known.get().id(), new Target(known.get().id(), known.get().name(), null));
     }
@@ -353,7 +353,7 @@ public final class Targets {
         }
         if (lower.startsWith("#world:")) {
             for (ServerLevel level : server.getAllLevels()) {
-                var id = level.dimension().identifier();
+                var id = level.dimension().location();
                 options.add("#world:" + (id.getNamespace().equals("minecraft") ? id.getPath() : id.toString()));
             }
         }

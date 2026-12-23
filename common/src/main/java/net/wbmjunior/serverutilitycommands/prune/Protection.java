@@ -27,7 +27,7 @@ final class Protection {
 
     static LongSet build(ServerLevel level, int radius, UUID planner) {
         MinecraftServer server = level.getServer();
-        String dimension = level.dimension().identifier().toString();
+        String dimension = level.dimension().location().toString();
         LongSet keep = new LongOpenHashSet();
 
         // The server's own command source stands at world spawn.

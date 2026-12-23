@@ -8,6 +8,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import net.wbmjunior.serverutilitycommands.util.Messages;
 
 import java.util.HashMap;
@@ -24,7 +25,7 @@ final class PruneOutline {
     /** How far from the admin, in chunks, the lines are drawn. */
     static final int NEAR_CHUNKS = 12;
     private static final int MAX_PARTICLES = 4000;
-    private static final DustParticleOptions RED = new DustParticleOptions(0xFF3030, 1.5f);
+    private static final DustParticleOptions RED = new DustParticleOptions(Vec3.fromRGB24(0xFF3030).toVector3f(), 1.5f);
 
     private record Showing(PrunePlan plan, LongSet chunks, long until) {}
 
@@ -129,7 +130,7 @@ final class PruneOutline {
             double y = level.hasChunk(columnX >> 4, columnZ >> 4)
                     ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, columnX, columnZ) + 0.3
                     : player.getY() + 0.3;
-            level.sendParticles(player, RED, true, false, bx, y, bz, 1, 0, 0, 0, 0);
+            level.sendParticles(player, RED, true, bx, y, bz, 1, 0, 0, 0, 0);
             budget[0]--;
         }
     }

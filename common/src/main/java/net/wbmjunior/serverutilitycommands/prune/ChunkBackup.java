@@ -1,6 +1,7 @@
 package net.wbmjunior.serverutilitycommands.prune;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 
 /** One chunk's saved data as World Prune found it: the terrain, its entities and its points of interest. */
 record ChunkBackup(long key, CompoundTag region, CompoundTag entities, CompoundTag poi) {
@@ -16,9 +17,13 @@ record ChunkBackup(long key, CompoundTag region, CompoundTag entities, CompoundT
 
     static ChunkBackup fromTag(CompoundTag tag) {
         return new ChunkBackup(
-                ChunkKeys.pack(tag.getIntOr("x", 0), tag.getIntOr("z", 0)),
-                tag.getCompound("region").orElse(null),
-                tag.getCompound("entities").orElse(null),
-                tag.getCompound("poi").orElse(null));
+                ChunkKeys.pack(tag.getInt("x"), tag.getInt("z")),
+                part(tag, "region"),
+                part(tag, "entities"),
+                part(tag, "poi"));
+    }
+
+    private static CompoundTag part(CompoundTag tag, String name) {
+        return tag.contains(name, Tag.TAG_COMPOUND) ? tag.getCompound(name) : null;
     }
 }

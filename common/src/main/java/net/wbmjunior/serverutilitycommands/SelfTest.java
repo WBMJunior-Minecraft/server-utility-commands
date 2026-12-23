@@ -43,7 +43,6 @@ final class SelfTest {
             check(failures, "net.minecraft.server.players.PlayerList", "hideJoinMessage");
             check(failures, "net.minecraft.server.players.PlayerList", "hideJoinTabEntry");
             check(failures, "net.minecraft.server.players.PlayerList", "maintenance");
-            check(failures, "net.minecraft.server.permissions.PermissionProviderCheck", "checkNode");
             if (!(server.overworld().getChunkSource().chunkMap instanceof ChunkMapPruneAccessor)) failures.add("ChunkMapPruneAccessor");
             if (failures.isEmpty()) new CommandSelfTest(server, failures).run();
             if (failures.isEmpty()) {

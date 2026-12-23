@@ -135,8 +135,8 @@ final class PruneScanner {
                     keptOld++;
                     continue;
                 }
-                // Newer saves call it "status", saves from before 1.21 "Status".
-                String status = tag.getStringOr("status", tag.getStringOr("Status", ""));
+                // 1.21.1 calls it "Status"; newer versions of the game "status".
+                String status = tag.contains("status", Tag.TAG_STRING) ? tag.getString("status") : tag.getString("Status");
                 if (status.isEmpty()) {
                     // Saved by an old version of the game; it gets updated when next loaded. Keep it.
                     kept.add(key);
@@ -147,7 +147,7 @@ final class PruneScanner {
                     unfinished++;
                 } else if (area != null && area.everything()) {
                     candidates.add(key);
-                } else if (tag.getLongOr("InhabitedTime", 0L) > settings.maxInhabitedTicks()) {
+                } else if (tag.getLong("InhabitedTime") > settings.maxInhabitedTicks()) {
                     kept.add(key);
                     keptVisited++;
                 } else if (settings.keepItems() && hasPlayerItems(tag)) {
@@ -191,12 +191,12 @@ final class PruneScanner {
 
     /** Signs, or containers holding items that aren't untouched loot, mean someone was here. */
     static boolean hasPlayerItems(CompoundTag chunk) {
-        ListTag blockEntities = chunk.getListOrEmpty("block_entities");
+        ListTag blockEntities = chunk.getList("block_entities", Tag.TAG_COMPOUND);
         for (Tag entry : blockEntities) {
             if (!(entry instanceof CompoundTag blockEntity)) continue;
-            String id = blockEntity.getStringOr("id", "");
+            String id = blockEntity.getString("id");
             if (id.endsWith("sign")) return true;
-            if (!blockEntity.getListOrEmpty("Items").isEmpty() && !blockEntity.contains("LootTable")) return true;
+            if (!blockEntity.getList("Items", Tag.TAG_COMPOUND).isEmpty() && !blockEntity.contains("LootTable")) return true;
         }
         return false;
     }

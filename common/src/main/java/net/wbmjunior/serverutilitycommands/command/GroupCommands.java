@@ -114,8 +114,8 @@ public final class GroupCommands {
         String[] words = command.split(" ");
         String fill = words[0] + " " + words[1] + " ";
         out.append("\n ").append(Component.literal(command).withStyle(style -> style.withColor(ChatFormatting.YELLOW)
-                        .withClickEvent(new ClickEvent.SuggestCommand(fill))
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal("Click to start typing it")))))
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, fill))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal("Click to start typing it")))))
                 .append(Messages.info(" " + what));
     }
 

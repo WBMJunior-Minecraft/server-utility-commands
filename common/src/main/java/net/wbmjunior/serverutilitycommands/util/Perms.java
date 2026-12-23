@@ -1,22 +1,12 @@
 package net.wbmjunior.serverutilitycommands.util;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionCheck;
-import net.minecraft.server.permissions.PermissionLevel;
-import net.minecraft.server.permissions.PermissionSet;
-import net.minecraft.server.permissions.PermissionSetSupplier;
 import net.wbmjunior.serverutilitycommands.config.Config;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Deque;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
@@ -41,12 +31,6 @@ public final class Perms {
 
     private static final List<Node> NODES = new ArrayList<>();
     private static Bridge bridge;
-    /**
-     * The command sources whose commands are being read right now, newest first. From 26.4 the game reads
-     * commands with a context that holds only the op level, not who typed the command, so
-     * {@code CommandsMixin} and {@code ServerGamePacketListenerImplMixin} note the source here first.
-     */
-    private static final ThreadLocal<Deque<CommandSourceStack>> READING = ThreadLocal.withInitial(ArrayDeque::new);
 
     // Everyone
     public static final Node HOME = node("home", 0, "/home, /sethome, /delhome and /homes");
@@ -94,7 +78,8 @@ public final class Perms {
     public static final Node HOMES_UNLIMITED = node("home.unlimited", 3, "Set more homes than the config's limit");
     public static final Node MAINTENANCE_JOIN = node("maintenance.join", 2, "Join while maintenance mode is on");
 
-    private static final Permission GAMEMASTER = new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS);
+    /** The op level of /gamemode and /tp. */
+    private static final int GAMEMASTER = 2;
 
     private static Node node(String name, int defaultLevel, String description) {
         Node node = new Node(name, defaultLevel, description);
@@ -114,40 +99,21 @@ public final class Perms {
         return bridge;
     }
 
-    /** Called before the game reads a command from {@code source}. Always pair with {@link #doneReading()}. */
-    public static void startReading(CommandSourceStack source) {
-        READING.get().push(source);
-    }
-
-    public static void doneReading() {
-        Deque<CommandSourceStack> sources = READING.get();
-        if (!sources.isEmpty()) sources.pop();
-    }
-
-    /** The source whose command is being read, if its op level is the one being asked about. */
-    static CommandSourceStack readingFor(PermissionSet permissions) {
-        CommandSourceStack source = READING.get().peek();
-        return source != null && Objects.equals(source.permissions(), permissions) ? source : null;
-    }
-
-    /**
-     * For a command's requires(). It is built with the game's own permission check, because 26.4 refuses
-     * any other kind of predicate there; {@code PermissionProviderCheckMixin} then hands it the whole source.
-     */
+    /** For a command's requires(). On 1.21.1 the game hands it the whole source, so it can ask about the player. */
     public static Predicate<CommandSourceStack> require(Node node) {
-        return Commands.hasPermission(new NodeCheck(node));
+        return source -> has(source, node);
     }
 
     /** Like {@link #require(Node)}, but the command is only there while {@code when} holds. */
     public static Predicate<CommandSourceStack> require(Node node, BooleanSupplier when) {
-        return Commands.hasPermission(new NodeCheck(node, when));
+        return source -> when.getAsBoolean() && has(source, node);
     }
 
     public static boolean has(CommandSourceStack source, Node node) {
         ServerPlayer player = source.getPlayer();
         if (player != null) return has(player, node);
         // The console, command blocks and functions: only the level counts.
-        return Config.get().enabled(node) && atLevel(source.permissions(), node);
+        return Config.get().enabled(node) && source.hasPermission(levelOf(node));
     }
 
     public static boolean has(ServerPlayer player, Node node) {
@@ -164,72 +130,32 @@ public final class Perms {
 
     /** The answer without any permissions mod: the node's op level from the config file. */
     public static boolean byLevel(ServerPlayer player, Node node) {
-        return Config.get().enabled(node) && atLevel(player.permissions(), node);
+        return Config.get().enabled(node) && player.hasPermissions(levelOf(node));
     }
 
-    /**
-     * Whether these permissions reach the node's op level. Level 0 is everyone, as for vanilla commands
-     * with no requirement: the game checks chat buttons against no permissions at all, and asks "are you
-     * sure?" before running anything that fails that check.
-     */
-    private static boolean atLevel(PermissionSet permissions, Node node) {
-        int level = Math.max(0, Math.min(4, Config.get().level(node)));
-        return level == 0 || permissions.hasPermission(levelOf(node));
+    /** Whether an op level reaches the node, for someone who isn't a player yet, as at login. */
+    public static boolean levelAllows(int level, Node node) {
+        return Config.get().enabled(node) && level >= levelOf(node);
     }
 
-    private static Permission levelOf(Node node) {
-        int level = Math.max(0, Math.min(4, Config.get().level(node)));
-        return new Permission.HasCommandLevel(PermissionLevel.byId(level));
+    /** The node's op level from the config file. Level 0 is everyone, as for vanilla commands with no requirement. */
+    private static int levelOf(Node node) {
+        return Math.max(0, Math.min(4, Config.get().level(node)));
     }
 
     /** Operators. Only used where a check changes wording, not what someone may do. */
     public static boolean isOp(CommandSourceStack source) {
-        return source.permissions().hasPermission(GAMEMASTER);
+        return source.hasPermission(GAMEMASTER);
     }
 
     public static boolean isOp(ServerPlayer player) {
-        return player.permissions().hasPermission(GAMEMASTER);
+        return player.hasPermissions(GAMEMASTER);
     }
 
     /** One permission node. Its full name is serverutilitycommands.command.NAME. */
     public record Node(String name, int defaultLevel, String description) {
         public String fullName() {
             return "serverutilitycommands.command." + name;
-        }
-    }
-
-    /**
-     * The game's permission check for a node. On its own the game only gives a check the source's
-     * permission set, which can't say who the player is, so {@code PermissionProviderCheckMixin} calls
-     * {@link #test(PermissionSetSupplier)} with the whole source instead. {@link #check(PermissionSet)}
-     * is the level-only fallback if anything else asks.
-     */
-    public record NodeCheck(Node node, BooleanSupplier when) implements PermissionCheck {
-        private static final BooleanSupplier ALWAYS = () -> true;
-
-        public NodeCheck(Node node) {
-            this(node, ALWAYS);
-        }
-
-        public boolean test(PermissionSetSupplier supplier) {
-            if (!when.getAsBoolean()) return false;
-            if (supplier instanceof CommandSourceStack source) return has(source, node);
-            // 26.4 reads commands with a context that only knows the op level; find who it is for.
-            PermissionSet permissions = supplier.permissions();
-            CommandSourceStack reading = readingFor(permissions);
-            if (reading != null) return has(reading, node);
-            return check(permissions);
-        }
-
-        @Override
-        public boolean check(PermissionSet permissions) {
-            return when.getAsBoolean() && Config.get().enabled(node) && atLevel(permissions, node);
-        }
-
-        @Override
-        public MapCodec<? extends PermissionCheck> codec() {
-            // Only the game's command-tree export writes checks out, and it can't describe this one.
-            return MapCodec.unit(this);
         }
     }
 }

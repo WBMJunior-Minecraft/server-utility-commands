@@ -113,7 +113,7 @@ public final class WorldPruneGui extends Gui {
     }
 
     private String dimension() {
-        return ((ServerLevel) viewer.level()).dimension().identifier().toString();
+        return ((ServerLevel) viewer.level()).dimension().location().toString();
     }
 
     private static int next(int radius) {

@@ -3,7 +3,7 @@ package net.wbmjunior.serverutilitycommands.inventory;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
-import net.minecraft.world.entity.ContainerUser;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -88,7 +88,7 @@ public final class CuriosView implements Container {
     }
 
     @Override
-    public void stopOpen(ContainerUser user) {
+    public void stopOpen(Player user) {
         for (int i = 0; i < SIZE; i++) {
             ItemStack stack = spare.get(i);
             if (stack.isEmpty()) continue;

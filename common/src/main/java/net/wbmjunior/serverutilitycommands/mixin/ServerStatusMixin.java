@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
 import net.wbmjunior.serverutilitycommands.moderation.Vanish;
 import net.wbmjunior.serverutilitycommands.server.Maintenance;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -22,7 +23,7 @@ public abstract class ServerStatusMixin {
         return Vanish.visibleTo(playerList.getPlayers(), null);
     }
 
-    @Redirect(method = "buildServerStatus", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;getMotd()Ljava/lang/String;"))
+    @Redirect(method = "buildServerStatus", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD, target = "Lnet/minecraft/server/MinecraftServer;motd:Ljava/lang/String;"))
     private String serverutilitycommands$maintenanceMotd(MinecraftServer server) {
         return Maintenance.serverListMessage(server.getMotd());
     }

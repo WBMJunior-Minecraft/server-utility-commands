@@ -124,7 +124,7 @@ dependencies {
 
 def extractMapModApis = tasks.register('extractMapModApis', Sync) {
     from(configurations.mapModJars.elements.map { jars -> jars.collect { zipTree(it.asFile) } }) {
-        include 'META-INF/jars/journeymap-api-*.jar', 'META-INF/jars/flow-math-*.jar'
+        include 'META-INF/jarjar/journeymap-api-*.jar', 'META-INF/jarjar/flow-math-*.jar'
         eachFile { it.path = it.name }
         includeEmptyDirs = false
     }

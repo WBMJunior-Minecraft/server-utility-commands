@@ -39,7 +39,7 @@ final class ScanTask implements WorldPrune.Task {
         // A whole-world scan skips chunks in use now. An area someone picked keeps them in the plan:
         // they're removed only if nobody is near them when the plan is confirmed.
         UUID planner = area != null && source.getPlayer() != null ? source.getPlayer().getUUID() : null;
-        LongSet keepLoaded = area != null ? new LongOpenHashSet(level.getForceLoadedChunks()) : WorldPrune.inUseSnapshot(storage);
+        LongSet keepLoaded = area != null ? new LongOpenHashSet(level.getForcedChunks()) : WorldPrune.inUseSnapshot(storage);
         PruneScanner scanner = new PruneScanner(
                 WorldPrune.owner(source),
                 WorldPrune.dimensionId(level),

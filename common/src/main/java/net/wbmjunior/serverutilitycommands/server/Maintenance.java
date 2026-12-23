@@ -3,7 +3,7 @@ package net.wbmjunior.serverutilitycommands.server;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
+import net.wbmjunior.serverutilitycommands.compat.NameAndId;
 import net.wbmjunior.serverutilitycommands.ServerUtilityCommands;
 import net.wbmjunior.serverutilitycommands.config.Config;
 import net.wbmjunior.serverutilitycommands.data.MaintenanceState;
@@ -113,7 +113,7 @@ public final class Maintenance {
         if (!isOn() || isAllowed(profile.name())) return null;
         Perms.Bridge bridge = Perms.bridge();
         if (bridge != null && !bridge.levelsOnly()) return null;
-        if (new Perms.NodeCheck(Perms.MAINTENANCE_JOIN).check(server.getProfilePermissions(profile))) return null;
+        if (Perms.levelAllows(server.getProfilePermissions(profile.profile()), Perms.MAINTENANCE_JOIN)) return null;
         return kickMessage();
     }
 

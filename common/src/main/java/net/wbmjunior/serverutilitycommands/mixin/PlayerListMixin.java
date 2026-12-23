@@ -1,5 +1,6 @@
 package net.wbmjunior.serverutilitycommands.mixin;
 
+import com.mojang.authlib.GameProfile;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -13,7 +14,7 @@ import net.wbmjunior.serverutilitycommands.moderation.Vanish;
 import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.players.NameAndId;
+import net.wbmjunior.serverutilitycommands.compat.NameAndId;
 import net.minecraft.server.players.PlayerList;
 import net.wbmjunior.serverutilitycommands.server.Maintenance;
 import net.wbmjunior.serverutilitycommands.moderation.PlayerActions;
@@ -39,9 +40,9 @@ public abstract class PlayerListMixin {
 
     /** Maintenance mode turns away players who aren't staff or on its allow list, after the game's own checks. */
     @Inject(method = "canPlayerLogin", at = @At("RETURN"), cancellable = true)
-    private void serverutilitycommands$maintenance(SocketAddress address, NameAndId profile, CallbackInfoReturnable<Component> cir) {
+    private void serverutilitycommands$maintenance(SocketAddress address, GameProfile profile, CallbackInfoReturnable<Component> cir) {
         if (cir.getReturnValue() != null) return;
-        Component refused = Maintenance.checkLogin(getServer(), profile);
+        Component refused = Maintenance.checkLogin(getServer(), new NameAndId(profile));
         if (refused != null) cir.setReturnValue(refused);
     }
 

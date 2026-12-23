@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.ChatListener;
-import net.minecraft.client.multiplayer.chat.GuiMessageTag;
+import net.minecraft.client.GuiMessageTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.PlayerChatMessage;
@@ -26,7 +26,7 @@ import java.util.function.BooleanSupplier;
 @Mixin(ChatListener.class)
 public abstract class ChatListenerMixin {
     @WrapOperation(method = "showMessageToPlayer", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/components/ChatComponent;addPlayerMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/multiplayer/chat/GuiMessageTag;)V"), require = 0)
+            target = "Lnet/minecraft/client/gui/components/ChatComponent;addMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/MessageSignature;Lnet/minecraft/client/GuiMessageTag;)V"), require = 0)
     private void serverutilitycommands$standInSignature(ChatComponent chat, Component content, MessageSignature signature, GuiMessageTag tag,
                                                        Operation<Void> original, @Local(argsOnly = true) PlayerChatMessage message) {
         original.call(chat, content, standIn(signature, message), tag);

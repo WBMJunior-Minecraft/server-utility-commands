@@ -2,11 +2,9 @@ package net.wbmjunior.serverutilitycommands.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenuClient;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,21 +23,19 @@ public abstract class ChatScreenMixin {
     @Shadow
     protected EditBox input;
 
-    @Inject(method = "extractRenderState", at = @At("TAIL"), require = 0)
-    private void serverutilitycommands$drawMenu(CallbackInfo ci, @Local(argsOnly = true) GuiGraphicsExtractor graphics) {
+    @Inject(method = "render", at = @At("TAIL"), require = 0)
+    private void serverutilitycommands$drawMenu(CallbackInfo ci, @Local(argsOnly = true) GuiGraphics graphics) {
         ChatMenuClient.draw(graphics);
     }
 
-    // The button numbers changed in 26.3 (right was 1, now 3), and the constant follows the version
-    // each jar is built for.
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true, require = 0)
-    private void serverutilitycommands$click(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        if (ChatMenuClient.click(event.x(), event.y(), event.button() == InputConstants.MOUSE_BUTTON_RIGHT, input)) cir.setReturnValue(true);
+    private void serverutilitycommands$click(double x, double y, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (ChatMenuClient.click(x, y, button == InputConstants.MOUSE_BUTTON_RIGHT, input)) cir.setReturnValue(true);
     }
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true, require = 0)
-    private void serverutilitycommands$key(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (ChatMenuClient.key(event.key())) cir.setReturnValue(true);
+    private void serverutilitycommands$key(int key, int scancode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
+        if (ChatMenuClient.key(key)) cir.setReturnValue(true);
     }
 
     @Inject(method = "removed", at = @At("HEAD"), require = 0)

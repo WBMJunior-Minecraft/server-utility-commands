@@ -208,7 +208,7 @@ public final class PlayerCommands {
 
     private static int rtp(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        ServerLevel level = player.level();
+        ServerLevel level = player.serverLevel();
         if (level.dimension() == Level.NETHER) {
             ctx.getSource().sendFailure(Messages.error("Random teleport doesn't work in the Nether"));
             return 0;
@@ -255,7 +255,7 @@ public final class PlayerCommands {
     public static BlockPos safeSpot(ServerLevel level, int x, int z) {
         level.getChunk(x >> 4, z >> 4);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        if (y <= level.getMinY()) return null;
+        if (y <= level.getMinBuildHeight()) return null;
         BlockPos feet = new BlockPos(x, y, z);
         BlockState ground = level.getBlockState(feet.below());
         if (!ground.getFluidState().isEmpty() || ground.isAir()) return null;

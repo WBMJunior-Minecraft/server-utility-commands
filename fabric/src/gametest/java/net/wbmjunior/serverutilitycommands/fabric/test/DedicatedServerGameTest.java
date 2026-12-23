@@ -25,7 +25,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.server.players.NameAndId;
+import net.wbmjunior.serverutilitycommands.compat.NameAndId;
 
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;

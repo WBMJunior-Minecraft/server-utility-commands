@@ -42,7 +42,7 @@ public final class Freeze {
             boolean sameLevel = player.level() == level;
             if (!sameLevel || player.distanceToSqr(at.x(), at.y(), at.z()) > LEEWAY_SQ) {
                 // Keep where they're looking, so the freeze doesn't fight their mouse.
-                player.teleportTo(level, at.x(), at.y(), at.z(), Set.of(), player.getYRot(), player.getXRot(), false);
+                player.teleportTo(level, at.x(), at.y(), at.z(), Set.of(), player.getYRot(), player.getXRot());
                 player.setDeltaMovement(0, 0, 0);
             }
         }

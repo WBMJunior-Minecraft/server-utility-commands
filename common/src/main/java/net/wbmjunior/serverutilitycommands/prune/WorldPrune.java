@@ -204,7 +204,7 @@ public final class WorldPrune {
     }
 
     static String dimensionId(ServerLevel level) {
-        return level.dimension().identifier().toString();
+        return level.dimension().location().toString();
     }
 
     static ServerLevel level(MinecraftServer server, String dimension) {

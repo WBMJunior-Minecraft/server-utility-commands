@@ -1,7 +1,7 @@
 package net.wbmjunior.serverutilitycommands;
 
 import net.minecraft.util.TimeSource;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
@@ -25,9 +25,9 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.server.players.NameAndId;
+import net.wbmjunior.serverutilitycommands.compat.NameAndId;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
@@ -187,7 +187,7 @@ final class CommandSelfTest {
         int online = server.getPlayerList().getPlayers().size();
         check("the server list doesn't count or name vanished Alice", status.players().isPresent()
                 && status.players().get().online() == online - 1
-                && status.players().get().sample().stream().noneMatch(p -> p.name().equals("Alice")));
+                && status.players().get().sample().stream().noneMatch(p -> p.getName().equals("Alice")));
         command(alice, "vanish");
         check("vanish again shows Alice", !Vanish.isVanished(alice));
         check("Bob sees Alice again", alice.broadcastToPlayer(bob));
@@ -618,8 +618,8 @@ final class CommandSelfTest {
         command(alice, "give Bob,Carol bread 1");
         check("/give takes a comma list", bread(bob) == bobBread + 3 && bread(carol) == carolBread + 3);
         command(alice, "effect give #all,!Alice minecraft:speed 30");
-        check("/effect takes a list with someone left out", bob.hasEffect(MobEffects.SPEED) && carol.hasEffect(MobEffects.SPEED)
-                && !alice.hasEffect(MobEffects.SPEED));
+        check("/effect takes a list with someone left out", bob.hasEffect(MobEffects.MOVEMENT_SPEED) && carol.hasEffect(MobEffects.MOVEMENT_SPEED)
+                && !alice.hasEffect(MobEffects.MOVEMENT_SPEED));
         command(alice, "effect clear #all");
         moveBy(bob, 7, 0);
         moveBy(carol, -7, 0);
@@ -632,8 +632,8 @@ final class CommandSelfTest {
         command(bob, "msg #all sneaky hello");
         check("a non-operator can't use lists in vanilla commands", !saw("Carol", "sneaky hello"));
         command(alice, "execute as #sel run tag @s add sel_tagged");
-        check("/execute as takes a # group", bob.entityTags().contains("sel_tagged") && carol.entityTags().contains("sel_tagged")
-                && !alice.entityTags().contains("sel_tagged"));
+        check("/execute as takes a # group", bob.getTags().contains("sel_tagged") && carol.getTags().contains("sel_tagged")
+                && !alice.getTags().contains("sel_tagged"));
         command(alice, "tag @a remove sel_tagged");
 
         // What vanilla already read stays the same.
@@ -668,10 +668,10 @@ final class CommandSelfTest {
         // The game asks "are you sure?" before a chat button runs a command that a player with no
         // permissions couldn't run. Everyone's commands must pass that check, or every [Accept] on a
         // teleport request and every home in /homes asked first.
-        var nobody = server.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS);
+        var nobody = server.createCommandSourceStack().withPermission(0);
         List<String> asked = new ArrayList<>();
         for (Perms.Node node : List.of(Perms.HOME, Perms.TPA, Perms.BACK, Perms.SPAWN, Perms.WARP, Perms.AFK, Perms.RTP)) {
-            if (!Perms.require(node).test(nobody) || !new Perms.NodeCheck(node).check(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS)) {
+            if (!Perms.require(node).test(nobody) || !Perms.levelAllows(0, node)) {
                 asked.add(node.name());
             }
         }
@@ -747,10 +747,10 @@ final class CommandSelfTest {
         // /rtp used to turn down any spot with grass, flowers or snow on the ground.
         int x = 3000, z = 3000;
         level.getChunk(x >> 4, z >> 4);
-        int y = level.getMaxY() - 20;
+        int y = level.getMaxBuildHeight() - 20;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
-                for (int dy = level.getMinY() + 1; dy < y; dy++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x + dx, dy, z + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                for (int dy = level.getMinBuildHeight() + 1; dy < y; dy++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x + dx, dy, z + dz), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
                 for (int dy = y; dy < y + 4; dy++) level.setBlockAndUpdate(new net.minecraft.core.BlockPos(x + dx, dy, z + dz), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             }
         }
@@ -872,7 +872,7 @@ final class CommandSelfTest {
         command(alice, "gm creative #nonops");
         check("gm creative on a list", bob.isCreative() && carol.isCreative());
         command(alice, "gm s Bob,Carol");
-        check("gm s puts them back in survival", bob.gameMode() == GameType.SURVIVAL && carol.gameMode() == GameType.SURVIVAL);
+        check("gm s puts them back in survival", bob.gameMode.getGameModeForPlayer() == GameType.SURVIVAL && carol.gameMode.getGameModeForPlayer() == GameType.SURVIVAL);
         boolean pvpBefore = carol.canHarmPlayer(bob);
         command(alice, "pvp off Bob");
         check("PvP off stops Bob hurting players", !bob.canHarmPlayer(carol));
@@ -987,8 +987,8 @@ final class CommandSelfTest {
         command(alice, "admin");
         check("admin opens the dashboard", gui(alice) instanceof AdminHome);
         var head = alice.containerMenu.getSlot(AdminHome.PLAYERS).getItem();
-        var tooltip = head.getOrDefault(net.minecraft.core.component.DataComponents.TOOLTIP_DISPLAY, net.minecraft.world.item.component.TooltipDisplay.DEFAULT);
-        check("menu icons don't show the item's own attribute line", !tooltip.shows(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS));
+        var attributes = head.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        check("menu icons don't show the item's own attribute line", attributes.modifiers().isEmpty());
         press(alice, AdminHome.PLAYERS);
         check("the players button opens the player list", gui(alice) instanceof PlayerListGui);
         // Online players are sorted by name: Alice, Bob, Carol.
@@ -1012,7 +1012,7 @@ final class CommandSelfTest {
         press(alice, PlayerPanel.FLY);
         check("the panel shows the button's new state",
                 alice.containerMenu.slots.get(PlayerPanel.FLY).getItem().getHoverName().getString().endsWith("off"));
-        alice.containerMenu.clicked(PlayerPanel.BACK, 0, ContainerInput.PICKUP, alice);
+        alice.containerMenu.clicked(PlayerPanel.BACK, 0, ClickType.PICKUP, alice);
         check("a real click on Back returns to the list", gui(alice) instanceof PlayerListGui);
         check("a click can't take a button out of the menu", alice.containerMenu.getCarried().isEmpty());
         press(alice, PlayerListGui.BACK);
@@ -1387,10 +1387,10 @@ final class CommandSelfTest {
 
         java.net.SocketAddress address = new java.net.InetSocketAddress("127.0.0.1", 25565);
         NameAndId erinProfile = new NameAndId(UUID.nameUUIDFromBytes("OfflinePlayer:Erin".getBytes(StandardCharsets.UTF_8)), "Erin");
-        Component refused = server.getPlayerList().canPlayerLogin(address, erinProfile);
+        Component refused = server.getPlayerList().canPlayerLogin(address, erinProfile.profile());
         check("other players can't log in, and are told why", refused != null && refused.getString().contains("Back at 6pm"));
-        check("operators can still log in", server.getPlayerList().canPlayerLogin(address, new NameAndId(alice.getGameProfile())) == null);
-        check("allowed players can still log in", server.getPlayerList().canPlayerLogin(address, new NameAndId(bob.getGameProfile())) == null);
+        check("operators can still log in", server.getPlayerList().canPlayerLogin(address, alice.getGameProfile()) == null);
+        check("allowed players can still log in", server.getPlayerList().canPlayerLogin(address, bob.getGameProfile()) == null);
 
         // With a permissions mod, the check happens as they join instead.
         clearSeen();
@@ -1411,7 +1411,7 @@ final class CommandSelfTest {
         check("/maintenance off turns it off", !Maintenance.isOn());
         check("the server list message comes back, also after a restart during maintenance",
                 statusMotd().equals(motd) && server.getMotd().equals(motd) && propertiesMotd().equals(propertiesBefore));
-        check("everyone can log in again", server.getPlayerList().canPlayerLogin(address, erinProfile) == null);
+        check("everyone can log in again", server.getPlayerList().canPlayerLogin(address, erinProfile.profile()) == null);
         command(alice, "maintenance disallow bob");
         command(alice, "maintenance disallow Carol");
         check("/maintenance disallow takes names off", Maintenance.allowed().isEmpty());
@@ -1518,7 +1518,7 @@ final class CommandSelfTest {
     private ServerPlayer join(String name, boolean op) {
         UUID id = UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(StandardCharsets.UTF_8));
         GameProfile profile = new GameProfile(id, name);
-        if (op) server.getPlayerList().op(new NameAndId(profile));
+        if (op) server.getPlayerList().op(profile);
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(server, level, profile, ClientInformation.createDefault());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -1540,7 +1540,7 @@ final class CommandSelfTest {
 
     private static boolean near(ServerPlayer player, StoredLocation location) {
         return location != null
-                && player.level().dimension().identifier().toString().equals(location.dimension())
+                && player.level().dimension().location().toString().equals(location.dimension())
                 && player.distanceToSqr(location.x(), location.y(), location.z()) < 2.25;
     }
 

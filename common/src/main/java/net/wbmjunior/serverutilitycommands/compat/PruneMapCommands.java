@@ -25,9 +25,9 @@ public final class PruneMapCommands {
 
     /** The map's dimension, or the player's own when the map doesn't say. Null outside a world. */
     public static String dimension(ResourceKey<Level> shown) {
-        if (shown != null) return shown.identifier().toString();
+        if (shown != null) return shown.location().toString();
         Minecraft minecraft = Minecraft.getInstance();
-        return minecraft.level == null ? null : minecraft.level.dimension().identifier().toString();
+        return minecraft.level == null ? null : minecraft.level.dimension().location().toString();
     }
 
     public static String nearby(String dimension, int blockX, int blockZ) {
