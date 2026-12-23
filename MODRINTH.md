@@ -1,6 +1,5 @@
 <!--
 Modrinth page for Server Utility Commands. Paste everything below this comment into the project's Description.
-This copy already lists Minecraft 1.21.1. Use it once the 1.21.1 version is released, and copy it to the master branch then.
 
 Name: Server Utility Commands
 Slug: server-utility-commands
