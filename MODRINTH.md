@@ -19,7 +19,7 @@ I built it for running a server full of friends or students, where one admin has
 
 ## At a glance
 
-- **Minecraft:** 26.1 to 26.4.1
+- **Minecraft:** 1.21.1, and 26.1 to 26.4.1
 - **Loaders:** Fabric (with Fabric API) and NeoForge
 - **Install on:** the server. Staff can also add it to their own game for a few extras
 - **Optional:** LuckPerms, Curios, Xaero's World Map, JourneyMap, VoxelMap and BlueMap
@@ -129,6 +129,8 @@ Worlds fill up with land someone flew past once. World Prune removes those chunk
 
 ## Good to know
 
+- On NeoForge, 1.21.1 needs 21.1.60 or newer.
+- If you prune a world on 1.21.1, please finish any undo before you upgrade it to 26.x. World Prune's backups don't carry over between those versions.
 - `/restart` needs the start script from the [README](https://github.com/WBMJunior-Minecraft/server-utility-commands#restarts-and-maintenance), or a host that starts the server again by itself. Without either, the command stays off so your server isn't left down by accident.
 - Without a permissions mod, `/prune` and `/restart` need op level 4, the server owner's level.
 - An older Fabric version for 1.20.1 to 1.20.6 is still on the Versions tab. It has far fewer features than this page lists.

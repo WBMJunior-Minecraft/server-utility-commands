@@ -6,7 +6,7 @@ I built it for running a server full of friends or students, where one admin has
 
 ## At a glance
 
-- **Minecraft:** 26.1 to 26.4.1
+- **Minecraft:** 26.1 to 26.4.1. 1.21.1 comes from the [`1.21.1` branch](https://github.com/WBMJunior-Minecraft/server-utility-commands/tree/1.21.1)
 - **Loaders:** Fabric (with Fabric API) and NeoForge
 - **Install on:** the server. Staff can also add it to their own game for a few extras
 - **Optional:** LuckPerms, Curios, Xaero's World Map, JourneyMap, VoxelMap and BlueMap
