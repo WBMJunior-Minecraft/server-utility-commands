@@ -1,8 +1,31 @@
 # Server Utility Commands
 
-Homes, teleport requests and server management commands for Minecraft 1.21.1, on Fabric and NeoForge. (This is the `1.21.1` branch. The versions for 26.x are on [`master`](https://github.com/WBMJunior-Minecraft/server-utility-commands).) Only the server needs the mod; players join with a vanilla client.
+Homes, teleport requests, moderation tools and game night controls for your server. Only the server needs the mod, so everyone can join with a plain vanilla client.
 
-## Commands
+I built it for running a server full of friends or students, where one admin has to move, quiet or organize a whole room of players at once.
+
+## At a glance
+
+- **Minecraft:** 1.21.1. This is the `1.21.1` branch, and the [`master` branch](https://github.com/WBMJunior-Minecraft/server-utility-commands) is for 26.1 to 26.4.1
+- **Loaders:** Fabric (with Fabric API) and NeoForge 21.1.60 or newer
+- **Install on:** the server. Staff can also add it to their own game for a few extras
+- **Optional:** LuckPerms, Curios, Xaero's World Map, JourneyMap, VoxelMap and BlueMap
+- **Download:** [Modrinth](https://modrinth.com/mod/server-utility-commands)
+
+## What it does
+
+- **Homes and travel:** homes, `/back`, teleport requests, spawn, warps and random teleport.
+- **Moderation:** timed mutes with reasons, warnings on record, freeze, vanish, social spy, and inventory and ender chest viewing.
+- **Whole groups at once:** operator commands that take players also take lists like `Alice,Bob`, `#all,!Bob`, `#near:20` or `#random:3`, and you can save groups like `#red`.
+- **Game nights:** shuffle players into teams, send them to their bases, switch game modes, turn PvP off for some players, and put titles and countdowns on their screens.
+- **World Prune:** shrink a big world by removing land players barely visited, with a preview, a backup and an undo.
+- **Restarts and maintenance:** restart with warnings and an on-screen countdown, on a schedule or on demand, and let only staff in while you work.
+- **Chat cleanup:** delete a message from everyone's chat after it's sent. Staff who also install the mod can right-click a message to delete, mute, warn or kick.
+- **Admin dashboard:** `/admin` opens a clickable menu that works on vanilla clients, for server status, players, groups, mutes, recent chat, warps, time and weather, World Prune, restarts and maintenance.
+
+## How to use it
+
+### Commands for everyone
 
 | Command | What it does |
 | --- | --- |
@@ -148,7 +171,7 @@ Staff who also install Server Utility Commands on their own game can manage chat
 
 The menu only lists what you're allowed to do, and the server checks your permission again for every action, so the menu can't do anything the commands wouldn't. Your own messages and the server's own lines don't get a menu, and Escape or a click outside closes it. The server works the same without the mod on anyone's game, and the mod on your game does nothing on servers that don't run it.
 
-## World Prune
+### World Prune
 
 Worlds grow with land someone flew past once and never came back to. World Prune finds those chunks and removes them, so the save gets smaller and the land regenerates fresh (with any new terrain) the next time someone goes there. It needs level 4 by default (node `prune`).
 
@@ -183,11 +206,11 @@ A chunk stays when any of these is true:
 
 Only one scan, removal or undo runs at a time, and the server keeps playing while it does.
 
-### From the /admin menu
+#### From the /admin menu
 
 Admins with the `prune` permission see a **World Prune** button on the `/admin` dashboard. Its page has buttons to look around you (with the distance to pick), look at the whole world, show, confirm or cancel the plan, undo, list backups and protect an area, so no commands are needed.
 
-### From a map mod
+#### From a map mod
 
 If the admin's client also has SUC and one of these map mods, World Prune shows up on its full-screen map:
 
@@ -199,7 +222,7 @@ Each one only runs `/prune area` and shows the preview in chat, so the usual Con
 
 If the server runs [BlueMap](https://modrinth.com/plugin/bluemap), every plan is also drawn in red on its web map, so you can look it over from a browser before confirming. It's taken off again once the plan is confirmed, cancelled or runs out.
 
-## Restarts and maintenance
+### Restarts and maintenance
 
 | Command | What it does |
 | --- | --- |
@@ -248,7 +271,9 @@ The server log says at startup whether restarts are on and why.
 
 Maintenance mode lasts through restarts. Staff means anyone with the `maintenance.join` node, operators by default. The `/admin` menu has a Restarts and maintenance page with buttons for all of this.
 
-## Permissions
+## Settings
+
+### Permissions
 
 Every command has a permission node, `serverutilitycommands.command.<name>`, like `serverutilitycommands.command.fly` or `serverutilitycommands.command.warp.manage`. With a permissions mod such as [LuckPerms](https://luckperms.net), give or take any node from any group. Without one, each node needs the op level set for it in the config file: 0 for everyone's commands, 2 (`/op`) for the operator commands, and 3 for `/suc reload` and unlimited homes.
 
@@ -260,7 +285,7 @@ World Prune's node, `prune`, needs level 4 by default, the level of the server o
 
 Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown` (skip the `/rtp` wait), `home.unlimited` (ignore the home limit) and `maintenance.join` (join while maintenance mode is on, level 2 by default).
 
-## Config file
+### Config file
 
 `config/serverutilitycommands.json` is written the first time the server starts, with every setting at its default. Change it and run `/suc reload`, or restart.
 
@@ -291,9 +316,7 @@ Nodes that aren't commands: `vanish.see` (see vanished players), `rtp.nocooldown
 | `maintenance.serverListMessage` | Down for maintenance | The server list text while maintenance is on. Empty leaves it alone |
 | `disabledCommands` | none | Node names to switch off for everyone, like `"rtp"` or `"nick"` |
 
-## Supported versions
-
-Minecraft 1.21.1, on Fabric (with Fabric API) and NeoForge 21.1.60 or newer. 26.1.x, 26.2, 26.3 and 26.4 have their own jars.
+## Good to know
 
 The 1.21.1 version does everything the 26.x one does, and uses the same config and save files, so a server that moves from 1.21.1 to 26.x keeps its homes, warps, mutes, groups and settings. World Prune backups are the exception: they hold chunks as this version of the game saved them, so undo a prune before updating the game, not after.
 
@@ -311,15 +334,19 @@ Jars land in `fabric/build/libs` and `neoforge/build/libs`. The dependency numbe
 
 `scripts/client-test.sh fabric` (or `neoforge`) starts a dedicated server and a real game that joins it and tries the commands, menus and chat. It needs a display.
 
-The build setup is based on [jaredlll08/MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (CC0).
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md), and releasing is described in [RELEASING.md](RELEASING.md).
 
 ## Credits
 
 Made by WBMJunior, with Claude as co-author.
 
+The build setup is based on [jaredlll08/MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (CC0).
+
 ## License
 
-LGPL-3.0-only. See [LICENSE.md](LICENSE.md) for the LGPL-3.0 terms and [COPYING](COPYING) for the GPL-3.0 text they build on. You can use the mod in any modpack or server, and if you change its code and share the result, those changes stay under the same license.
+Copyright (C) 2024-2026 Wesley Myers
+
+Server Utility Commands is licensed under the GNU Lesser General Public License, version 3 only (LGPL-3.0-only). You're welcome to use it in any modpack or server, and to fork it, as long as changes to the mod itself stay open source under the same license. The terms are in [LICENSE.md](LICENSE.md), and the GPL-3.0 text they build on is in [COPYING](COPYING).
 
 ---
 
