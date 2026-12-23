@@ -90,6 +90,11 @@ public final class ChatMenuClient {
         return actions;
     }
 
+    /** For the in-game test: what the server allows on this connection. */
+    static List<String> allowedForTest() {
+        return allowed();
+    }
+
     /** For the in-game test. */
     static boolean isOpen() {
         return open;

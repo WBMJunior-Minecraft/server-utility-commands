@@ -13,6 +13,7 @@
     "EntitySelectorMixin",
     "EntitySelectorParserMixin",
     "EntityStorageAccessor",
+    "ListPlayersCommandMixin",
     "MinecraftServerAccessor",
     "MsgCommandMixin",
     "PermissionProviderCheckMixin",
@@ -24,6 +25,7 @@
     "ServerGamePacketListenerImplMixin",
     "ServerLevelPruneAccessor",
     "ServerPlayerMixin",
+    "ServerStatusMixin",
     "TeamMsgCommandMixin",
     "TrackedEntityInvoker"
   ],

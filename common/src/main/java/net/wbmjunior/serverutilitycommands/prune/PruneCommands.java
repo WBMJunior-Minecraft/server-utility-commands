@@ -99,12 +99,12 @@ public final class PruneCommands {
                         .executes(PruneCommands::listAreas)
                         .then(Commands.literal("list").executes(PruneCommands::listAreas))
                         .then(Commands.literal("add")
-                                .then(Commands.argument("name", Args.word()).suggests(AREAS)
+                                .then(Commands.argument("place", Args.word()).suggests(AREAS)
                                         .executes(ctx -> addArea(ctx, Config.get().worldPrune.protectRadiusChunks))
                                         .then(Commands.argument("radius", Args.integer(0, 256))
                                                 .executes(ctx -> addArea(ctx, Args.getInteger(ctx, "radius"))))))
                         .then(Commands.literal("remove")
-                                .then(Commands.argument("name", Args.word()).suggests(AREAS)
+                                .then(Commands.argument("place", Args.word()).suggests(AREAS)
                                         .executes(PruneCommands::removeArea))));
         dispatcher.register(prune);
     }
@@ -258,8 +258,8 @@ public final class PruneCommands {
         }
         int loaded = anyway ? 0 : WorldPrune.loadedNow(source.getServer(), plan);
         if (loaded > 0) {
-            source.sendFailure(Messages.error("%s of the %s chunks %s loaded because a player is close by, so %s be skipped. "
-                    + "Move away (for example with /spawn) and confirm again, or remove the rest now.",
+            source.sendFailure(Messages.error("%s of the %s chunks %s still loaded, because a player is near or left in the last minute, so %s be skipped. "
+                    + "Move away (for example with /spawn), wait a minute and confirm again, or remove the rest now.",
                     WorldPrune.count(loaded), WorldPrune.count(plan.chunks().length), loaded == 1 ? "is" : "are",
                     loaded == 1 ? "it would" : "they would"));
             source.sendSystemMessage(Component.empty()
@@ -399,7 +399,7 @@ public final class PruneCommands {
 
     private static int addArea(CommandContext<CommandSourceStack> ctx, int radius) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        String name = Args.getWord(ctx, "name").toLowerCase(Locale.ROOT);
+        String name = Args.getWord(ctx, "place").toLowerCase(Locale.ROOT);
         PruneArea area = new PruneArea(WorldPrune.dimensionId((ServerLevel) player.level()),
                 (int) Math.floor(player.getX()), (int) Math.floor(player.getZ()), radius);
         boolean replaced = ServerDataStore.get().pruneAreas().put(name, area) != null;
@@ -410,7 +410,7 @@ public final class PruneCommands {
     }
 
     private static int removeArea(CommandContext<CommandSourceStack> ctx) {
-        String name = Args.getWord(ctx, "name").toLowerCase(Locale.ROOT);
+        String name = Args.getWord(ctx, "place").toLowerCase(Locale.ROOT);
         if (ServerDataStore.get().pruneAreas().remove(name) == null) {
             ctx.getSource().sendFailure(Messages.error("There's no protected place called %s.", name));
             return 0;

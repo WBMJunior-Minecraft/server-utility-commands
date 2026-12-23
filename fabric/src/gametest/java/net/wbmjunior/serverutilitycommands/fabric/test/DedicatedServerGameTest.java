@@ -95,8 +95,35 @@ public final class DedicatedServerGameTest implements FabricClientGameTest {
                 offered = complete(context, "give ");
                 check("the client is still offered names and selectors for /give: " + offered,
                         offered.contains(name) && offered.contains("@a") && offered.contains("#crew"));
+                offered = complete(context, "tp ");
+                check("an operator's game completes /tp with names, selectors and places: " + offered,
+                        offered.contains(name) && offered.contains("@a") && offered.contains("~") && offered.contains("#crew"));
+                // ("tp <name> " offers nothing in plain 26.4 either, so it's left out.)
+                List<String> blank = new ArrayList<>();
+                for (String input : List.of("give ", "effect give ", "kill ", "clear ", "tp ", "tp " + name + " P", "teleport ",
+                        "gamemode creative ", "xp add ", "msg ", "tell ", "w ", "spectate ", "execute as ", "execute at ",
+                        "execute positioned ", "summon minecraft:pig ", "setblock ", "fill ", "spreadplayers ", "damage ",
+                        "tag ", "team join crewteam ", "ride ", "rotate ", "particle minecraft:flame ", "playsound minecraft:block.anvil.land master ",
+                        "title ", "tellraw ", "enchant ", "item replace entity ", "loot give ", "advancement grant ", "recipe give ",
+                        "spawnpoint ", "attribute ", "scoreboard players set ", "bring ", "send ", "heal ", "feed ", "fly ")) {
+                    if (complete(context, input).isEmpty()) blank.add(input.trim());
+                }
+                check("an operator's game completes every vanilla and SUC command that takes players or places" + (blank.isEmpty() ? "" : ": nothing for " + blank),
+                        blank.isEmpty());
+                offered = complete(context, "tp " + name.substring(0, 2));
+                check("an operator's game completes a name started in /tp: " + offered, offered.contains(name));
                 server.runCommand("deop " + name);
                 context.waitTicks(10);
+                offered = complete(context, "msg ");
+                check("a normal player's game completes /msg names: " + offered, offered.contains(name));
+                List<String> blankNormal = new ArrayList<>();
+                for (String input : List.of("msg ", "tell ", "w ", "tpa ", "tpahere ", "tpaccept ", "tpdeny ", "teammsg ", "trigger ", "me ")) {
+                    if (complete(context, input).isEmpty() && !input.equals("me ") && !input.equals("teammsg ") && !input.equals("trigger ")) blankNormal.add(input.trim());
+                }
+                check("a normal player's game completes the player commands it may use" + (blankNormal.isEmpty() ? "" : ": nothing for " + blankNormal),
+                        blankNormal.isEmpty());
+                offered = complete(context, "tpa ");
+                check("a normal player's game completes /tpa names: " + offered, offered.contains(name));
                 offered = complete(context, "msg #");
                 check("a normal player isn't offered groups: " + offered, offered.stream().noneMatch(s -> s.startsWith("#")));
 

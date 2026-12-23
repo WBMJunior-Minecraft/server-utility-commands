@@ -62,22 +62,63 @@ public final class PlayerListSuggestions {
         walk(dispatcher.getRoot(), "", Collections.newSetFromMap(new IdentityHashMap<>()));
     }
 
+    /**
+     * A game keeps only its newest question to the server and drops the others, so if two arguments side by
+     * side both asked, like /tp's destination and targets, the command would get no completion at all. So at
+     * each spot only the first player or entity argument asks, and none does where another argument there
+     * already has completion of its own. The server's answer covers every argument at that spot anyway.
+     */
     private static void walk(CommandNode<CommandSourceStack> node, String path, Set<CommandNode<CommandSourceStack>> seen) {
         if (!seen.add(node)) return;
+        boolean taken = false;
+        for (CommandNode<CommandSourceStack> child : node.getChildren()) {
+            if (child instanceof ArgumentCommandNode<CommandSourceStack, ?> argument && argument.getCustomSuggestions() != null) {
+                taken = true;
+                break;
+            }
+        }
         for (CommandNode<CommandSourceStack> child : node.getChildren()) {
             String childPath = path.isEmpty() ? child.getName() : path + " " + child.getName();
-            if (child instanceof ArgumentCommandNode<CommandSourceStack, ?> argument
+            if (!taken && child instanceof ArgumentCommandNode<CommandSourceStack, ?> argument
                     && net.wbmjunior.serverutilitycommands.compat.Suggestions.argument(argument.getType()) instanceof EntityArgument type
                     && argument.getCustomSuggestions() == null) {
                 try {
-                    CUSTOM_SUGGESTIONS.set(argument, ((EntityArgumentAccessor) type).serverutilitycommands$playersOnly() ? PLAYERS : ENTITIES);
+                    // An entity argument's answer also covers players, so take it over a players-only one.
+                    CUSTOM_SUGGESTIONS.set(argument, playersOnlyEverywhere(node) ? PLAYERS : ENTITIES);
                     COVERED.add(childPath);
+                    taken = true;
                 } catch (IllegalAccessException | RuntimeException e) {
                     ServerUtilityCommands.LOG.warn("Couldn't add groups to the completion of /{}: {}", childPath, e.toString());
                 }
             }
             walk(child, childPath, seen);
         }
+    }
+
+    /** Whether every player or entity argument at this spot takes players only. */
+    private static boolean playersOnlyEverywhere(CommandNode<CommandSourceStack> parent) {
+        for (CommandNode<CommandSourceStack> child : parent.getChildren()) {
+            if (child instanceof ArgumentCommandNode<CommandSourceStack, ?> argument
+                    && net.wbmjunior.serverutilitycommands.compat.Suggestions.argument(argument.getType()) instanceof EntityArgument type
+                    && !((EntityArgumentAccessor) type).serverutilitycommands$playersOnly()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Paths of commands where more than one argument side by side asks the server. For the self-test. */
+    public static java.util.List<String> crowded() {
+        java.util.Map<String, Integer> byParent = new java.util.TreeMap<>();
+        synchronized (COVERED) {
+            for (String path : COVERED) {
+                int space = path.lastIndexOf(' ');
+                byParent.merge(space < 0 ? "" : path.substring(0, space), 1, Integer::sum);
+            }
+        }
+        java.util.List<String> out = new java.util.ArrayList<>();
+        byParent.forEach((parent, count) -> { if (count > 1) out.add(parent); });
+        return out;
     }
 
     /** Whether the argument at this path, like "give targets", completes groups. For the self-test. */

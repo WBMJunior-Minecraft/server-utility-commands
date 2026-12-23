@@ -37,8 +37,20 @@ public final class Vanish {
         return target != viewer && isVanished(target) && !Perms.has(viewer, Perms.SEE_VANISHED);
     }
 
+    /**
+     * The players a command source may see: everyone for a source that can see vanished players, the rest
+     * otherwise. A null source is someone outside the server, like the server list, who sees no vanished player.
+     */
+    public static List<ServerPlayer> visibleTo(List<ServerPlayer> players, net.minecraft.commands.CommandSourceStack source) {
+        if (VANISHED.isEmpty()) return players;
+        if (source != null && Perms.has(source, Perms.SEE_VANISHED)) return players;
+        ServerPlayer viewer = source == null ? null : source.getPlayer();
+        return players.stream().filter(p -> p == viewer || !isVanished(p)).toList();
+    }
+
     public static void setVanished(ServerPlayer player, boolean vanish) {
         if (vanish == isVanished(player)) return;
+        player.level().getServer().invalidateStatus(); // the server list's player count
         List<ServerPlayer> others = player.level().getServer().getPlayerList().getPlayers().stream()
                 .filter(viewer -> viewer != player && !Perms.has(viewer, Perms.SEE_VANISHED))
                 .toList();

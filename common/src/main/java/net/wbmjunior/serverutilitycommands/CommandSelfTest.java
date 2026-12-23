@@ -114,6 +114,7 @@ final class CommandSelfTest {
         // Homes and /back
         command(alice, "sethome base");
         check("sethome saves the home", PlayerDataStore.get(alice.getUUID()).homes().containsKey("base"));
+        check("an operator is offered home names: " + completions(alice, "home "), completions(alice, "home ").contains("base"));
         StoredLocation base = PlayerDataStore.get(alice.getUUID()).homes().get("base");
         moveBy(alice, 120, 0);
         StoredLocation away = StoredLocation.of(alice);
@@ -129,6 +130,17 @@ final class CommandSelfTest {
         check("a non-operator can't set warps", !ServerDataStore.get().warps().containsKey("bobwarp"));
         command(alice, "setwarp shop");
         check("setwarp saves the warp", ServerDataStore.get().warps().containsKey("shop"));
+        // Some clients keep one node per look in the command list, so a completing argument must not look like one that doesn't.
+        List<String> lookAlikes = net.wbmjunior.serverutilitycommands.compat.Suggestions.lookAlikeArguments(alice);
+        java.util.Set<String> ours = java.util.Set.of("home", "sethome", "delhome", "warp", "setwarp", "delwarp", "prune", "each", "group", "mute", "unmute", "warn",
+                "warnings", "delwarn", "send", "bring", "tpa", "tpahere", "tpaccept", "tpdeny", "nick", "setnick", "whois", "seen", "restart",
+                "maintenance", "chatlog", "delchat", "admin", "gm", "pvp", "notify", "announce", "countdown", "suc", "heal", "feed", "fly", "god",
+                "freeze", "unfreeze", "invsee", "endersee", "rtp", "wild", "spawn", "setspawn", "back", "afk", "vanish", "socialspy", "broadcast");
+        List<String> oursAlike = lookAlikes.stream().filter(group -> java.util.Arrays.stream(group.split(", ")).anyMatch(p -> ours.contains(p.split(" ")[0]))).toList();
+        check("no completing argument of this mod looks like one that doesn't, for an operator's client" + (oursAlike.isEmpty() ? "" : ": " + oursAlike),
+                oursAlike.isEmpty());
+        check("an operator and a player are both offered warp names: " + completions(alice, "warp ") + " " + completions(bob, "warp "),
+                completions(alice, "warp ").contains("shop") && completions(alice, "delwarp ").contains("shop") && completions(bob, "warp ").contains("shop"));
         moveBy(bob, -90, 40);
         command(bob, "warp shop");
         check("warp teleports to the warp", near(bob, ServerDataStore.get().warps().get("shop")));
@@ -167,6 +179,15 @@ final class CommandSelfTest {
         command(bob, "msg Alice found you while vanished");
         check("Bob can't send vanished Alice a teleport request or a message", !saw("Alice", "Bob") && !saw("Alice", "found you while vanished"));
         check("Bob is told no such player is online", saw("Bob", "No player was found"));
+        clearSeen();
+        command(bob, "list");
+        command(carol, "list");
+        check("/list doesn't show vanished Alice to Bob", saw("Bob", "Bob") && !saw("Bob", "Alice"));
+        var status = ((net.wbmjunior.serverutilitycommands.mixin.MinecraftServerAccessor) server).serverutilitycommands$buildServerStatus();
+        int online = server.getPlayerList().getPlayers().size();
+        check("the server list doesn't count or name vanished Alice", status.players().isPresent()
+                && status.players().get().online() == online - 1
+                && status.players().get().sample().stream().noneMatch(p -> p.name().equals("Alice")));
         command(alice, "vanish");
         check("vanish again shows Alice", !Vanish.isVanished(alice));
         check("Bob sees Alice again", alice.broadcastToPlayer(bob));
@@ -493,6 +514,9 @@ final class CommandSelfTest {
 
         command(alice, "setnick Bob &cBobby");
         check("setnick changes Bob's display name", bob.getDisplayName().getString().equals("Bobby"));
+        clearSeen();
+        command(alice, "whois Bob");
+        check("whois shows the nickname with its colors, not the codes", saw("Alice", "Nickname: Bobby") && !saw("Alice", "&cBobby"));
         check("the nickname shows in the tab list", DisplayNames.tabName(bob) != null
                 && DisplayNames.tabName(bob).getString().contains("Bobby"));
         command(alice, "setnick Bob off");
@@ -623,7 +647,12 @@ final class CommandSelfTest {
 
         // Tab completion for lists in vanilla commands: the client asks the server for those arguments.
         check("vanilla player arguments ask the server for completion", PlayerListSuggestions.covers("give targets")
-                && PlayerListSuggestions.covers("teleport targets") && PlayerListSuggestions.covers("effect give targets"));
+                && (PlayerListSuggestions.covers("teleport targets") || PlayerListSuggestions.covers("teleport destination"))
+                && PlayerListSuggestions.covers("effect give targets"));
+        // A game keeps only the newest answer it asked the server for, so two arguments side by side that
+        // both ask, like /tp's destination and targets, left /tp with no completion at all.
+        check("no two arguments side by side both ask the server for completion: " + PlayerListSuggestions.crowded(),
+                PlayerListSuggestions.crowded().isEmpty());
         check("/give completes groups", offers(alice, "give #s", "#sel"));
         check("/give still completes names and selectors, with the groups", offers(alice, "give ", "Bob", "@a", "#sel", "#all"));
         check("/tp completes the next entry after a comma", offers(alice, "tp Bob,", "Carol", "#sel"));
@@ -636,6 +665,22 @@ final class CommandSelfTest {
 
     /** Bugs found in the Dec 22 bug hunt, each reproduced here before it was fixed. */
     private void bugHunt(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {
+        // The game asks "are you sure?" before a chat button runs a command that a player with no
+        // permissions couldn't run. Everyone's commands must pass that check, or every [Accept] on a
+        // teleport request and every home in /homes asked first.
+        var nobody = server.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS);
+        List<String> asked = new ArrayList<>();
+        for (Perms.Node node : List.of(Perms.HOME, Perms.TPA, Perms.BACK, Perms.SPAWN, Perms.WARP, Perms.AFK, Perms.RTP)) {
+            if (!Perms.require(node).test(nobody) || !new Perms.NodeCheck(node).check(net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS)) {
+                asked.add(node.name());
+            }
+        }
+        check("everyone's commands run from a chat button without the game asking first" + (asked.isEmpty() ? "" : ": " + asked), asked.isEmpty());
+        check("operator commands still count as needing permission there", !Perms.require(Perms.MUTE).test(nobody));
+        check("/mute offers lengths after the player: " + completions(alice, "mute Bob "),
+                completions(alice, "mute Bob ").containsAll(List.of("10m", "1h", "1d", "perm")) && completions(alice, "mute Bob 1").contains("1h")
+                        && completions(alice, "mute Bob 10m sp").isEmpty());
+
         // An unreadable data file must survive: it used to be replaced by an empty one on the next save.
         try {
             java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("suc-json");
@@ -941,6 +986,9 @@ final class CommandSelfTest {
         check("a non-operator can't open /admin", !(bob.containerMenu instanceof GuiMenu));
         command(alice, "admin");
         check("admin opens the dashboard", gui(alice) instanceof AdminHome);
+        var head = alice.containerMenu.getSlot(AdminHome.PLAYERS).getItem();
+        var tooltip = head.getOrDefault(net.minecraft.core.component.DataComponents.TOOLTIP_DISPLAY, net.minecraft.world.item.component.TooltipDisplay.DEFAULT);
+        check("menu icons don't show the item's own attribute line", !tooltip.shows(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS));
         press(alice, AdminHome.PLAYERS);
         check("the players button opens the player list", gui(alice) instanceof PlayerListGui);
         // Online players are sorted by name: Alice, Bob, Carol.
@@ -1320,6 +1368,7 @@ final class CommandSelfTest {
 
     private void maintenanceChecks(ServerPlayer alice, ServerPlayer bob, ServerPlayer carol) {
         String motd = server.getMotd();
+        String propertiesBefore = propertiesMotd();
         command(bob, "maintenance on");
         check("a non-operator can't turn maintenance on", !Maintenance.isOn());
         command(alice, "maintenance allow Bob");
@@ -1331,7 +1380,10 @@ final class CommandSelfTest {
         check("/maintenance on turns it on with the reason", Maintenance.isOn() && Maintenance.reason().equals("Back at 6pm with the new spawn"));
         check("allowed players stay online", server.getPlayerList().getPlayer(bob.getUUID()) != null
                 && server.getPlayerList().getPlayer(carol.getUUID()) != null);
-        check("the server list shows the maintenance message", server.getMotd().equals(Config.get().maintenance.serverListMessage));
+        check("the server list shows the maintenance message", statusMotd().equals(Config.get().maintenance.serverListMessage));
+        check("server.properties keeps its own message during maintenance", server.getMotd().equals(motd) && propertiesMotd().equals(propertiesBefore));
+        // A restart while maintenance is on must not take the maintenance message for the server's own.
+        Maintenance.onServerStarted(server);
 
         java.net.SocketAddress address = new java.net.InetSocketAddress("127.0.0.1", 25565);
         NameAndId erinProfile = new NameAndId(UUID.nameUUIDFromBytes("OfflinePlayer:Erin".getBytes(StandardCharsets.UTF_8)), "Erin");
@@ -1357,7 +1409,8 @@ final class CommandSelfTest {
         check("/maintenance shows the reason and who turned it on", saw("Alice", "Back at 6pm") && saw("Alice", "turned on by Alice"));
         command(alice, "maintenance off");
         check("/maintenance off turns it off", !Maintenance.isOn());
-        check("the server list message comes back", server.getMotd().equals(motd));
+        check("the server list message comes back, also after a restart during maintenance",
+                statusMotd().equals(motd) && server.getMotd().equals(motd) && propertiesMotd().equals(propertiesBefore));
         check("everyone can log in again", server.getPlayerList().canPlayerLogin(address, erinProfile) == null);
         command(alice, "maintenance disallow bob");
         command(alice, "maintenance disallow Carol");
@@ -1430,6 +1483,22 @@ final class CommandSelfTest {
             ServerUtilityCommands.LOG.error("SUC SELFTEST couldn't read Curios slots", e);
             return null;
         }
+    }
+
+    /** The motd line in server.properties on disk, or "" on a server without the file. */
+    private String propertiesMotd() {
+        try {
+            java.nio.file.Path file = java.nio.file.Path.of("server.properties");
+            if (!java.nio.file.Files.exists(file)) return "";
+            return java.nio.file.Files.readAllLines(file).stream().filter(l -> l.startsWith("motd=")).findFirst().orElse("");
+        } catch (java.io.IOException e) {
+            return "unreadable";
+        }
+    }
+
+    /** The message the server list shows now, as the game builds it for a client. */
+    private String statusMotd() {
+        return ((net.wbmjunior.serverutilitycommands.mixin.MinecraftServerAccessor) server).serverutilitycommands$buildServerStatus().description().getString();
     }
 
     private void clearSeen() {

@@ -272,8 +272,8 @@ public final class WorldPrune {
         if (plan.chunks().length == 0) return;
         int loaded = loadedNow(source.getServer(), plan);
         if (loaded > 0) {
-            source.sendSystemMessage(Messages.info("%s of them %s loaded because a player is close by, and %s skipped if anyone is still near when you confirm. "
-                    + "If that's you, move away first, for example with /spawn.", count(loaded), loaded == 1 ? "is" : "are", loaded == 1 ? "it's" : "they're"));
+            source.sendSystemMessage(Messages.info("%s of them %s still loaded, because a player is near or left in the last minute, and %s skipped if %s still loaded when you confirm. "
+                    + "If you're the one near, move away first, for example with /spawn, and wait a minute.", count(loaded), loaded == 1 ? "is" : "are", loaded == 1 ? "it's" : "they're", loaded == 1 ? "it's" : "they're"));
         }
         MutableComponent buttons = Component.empty()
                 .append(Messages.button("Confirm", "/prune confirm", ChatFormatting.GREEN))

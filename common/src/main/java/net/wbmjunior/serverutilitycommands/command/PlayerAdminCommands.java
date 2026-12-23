@@ -40,11 +40,24 @@ import java.util.UUID;
 public final class PlayerAdminCommands {
     private PlayerAdminCommands() {}
 
+    /** A few lengths for the first word; the reason after it is free text. */
+    private static final com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> MUTE_LENGTHS =
+            net.wbmjunior.serverutilitycommands.compat.Suggestions.of((source, builder) -> {
+                String typed = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
+                if (!typed.contains(" ")) {
+                    for (String length : List.of("10m", "30m", "1h", "1d", "7d", "perm")) {
+                        if (length.startsWith(typed)) builder.suggest(length);
+                    }
+                }
+                return builder.buildFuture();
+            });
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("mute").requires(Perms.require(Perms.MUTE))
                 .then(Targets.argument("players")
                         .executes(ctx -> mute(ctx, ""))
                         .then(Commands.argument("length and reason", Args.greedy())
+                                .suggests(MUTE_LENGTHS)
                                 .executes(ctx -> mute(ctx, Args.getWord(ctx, "length and reason"))))));
         dispatcher.register(Commands.literal("unmute").requires(Perms.require(Perms.MUTE))
                 .then(Targets.argument("players")
@@ -265,7 +278,9 @@ public final class PlayerAdminCommands {
             if (data.lastLocation() != null) line(out, "Last location", data.lastLocation().describe());
         }
         if (data.firstJoined() > 0) line(out, "First joined", Durations.ago(data.firstJoined()));
-        if (data.nick() != null && !data.nick().isBlank()) line(out, "Nickname", data.nick());
+        if (data.nick() != null && !data.nick().isBlank()) {
+            out.append("\n").append(Messages.info("Nickname: ")).append(net.wbmjunior.serverutilitycommands.player.Colors.parse(data.nick()));
+        }
         line(out, "Chat", PlayerActions.muteStatus(id));
         line(out, "Warnings", String.valueOf(data.warnings().size()));
         line(out, "Operator", server.getPlayerList().isOp(new NameAndId(id, name)) ? "yes" : "no");

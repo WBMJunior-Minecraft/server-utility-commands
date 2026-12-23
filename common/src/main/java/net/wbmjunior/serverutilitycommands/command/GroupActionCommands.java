@@ -138,7 +138,7 @@ public final class GroupActionCommands {
                                                 Args.getWord(ctx, "end message")))))));
 
         dispatcher.register(Commands.literal("each").requires(Perms.require(Perms.EACH))
-                .then(Targets.argument("players").then(Commands.argument("command", Args.greedy()).suggests(EACH_COMMAND)
+                .then(Targets.argument("players").then(Commands.argument("command to run", Args.greedy()).suggests(EACH_COMMAND)
                         .executes(GroupActionCommands::each))));
     }
 
@@ -316,7 +316,7 @@ public final class GroupActionCommands {
 
     /** Runs a command once per player, with {player} replaced by each name. Runs with your own permissions. */
     private static int each(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        String command = Args.getWord(ctx, "command").trim();
+        String command = Args.getWord(ctx, "command to run").trim();
         if (command.startsWith("/")) command = command.substring(1);
         if (!command.contains("{player}")) {
             throw Targets.error("Put {player} where each name goes, like /each #red give {player} bread 4");
