@@ -27,7 +27,7 @@ public final class PruneSelfTest {
     private static final int SIZE = 8;
     private static final int TIMEOUT_TICKS = 20 * 120;
 
-    private enum Step { WAIT_UNLOAD, WAIT_FLUSH, SCAN, REMOVE, CHECK_REMOVED, WAIT_UNLOAD_AGAIN, UNDO, CHECK_UNDONE, AREA_SCAN, DONE }
+    private enum Step { WAIT_UNLOAD, WAIT_FLUSH, SCAN, REMOVE, CHECK_REMOVED, WAIT_UNLOAD_AGAIN, UNDO, CHECK_UNDONE, WAIT_UNLOAD_ANYWAY, UNDO_ANYWAY, CHECK_ANYWAY, AREA_SCAN, DONE }
 
     private final MinecraftServer server;
     private final ServerLevel level;
@@ -39,6 +39,8 @@ public final class PruneSelfTest {
     private Step step = Step.WAIT_UNLOAD;
     private CompletableFuture<?> waiting;
     private int ticks;
+    /** A removed chunk that a player comes back to and builds on before the undo. */
+    private long built = Long.MIN_VALUE;
 
     private PruneSelfTest(MinecraftServer server, List<String> failures) {
         this.server = server;
@@ -94,6 +96,10 @@ public final class PruneSelfTest {
 
     private long key(int dx, int dz) {
         return ChunkKeys.pack(x0 + dx, z0 + dz);
+    }
+
+    private BlockPos builtMarker() {
+        return new BlockPos(ChunkKeys.x(built) * 16 + 8, 250, ChunkKeys.z(built) * 16 + 8);
     }
 
     private BlockPos marker(int dx, int dz) {
@@ -174,6 +180,15 @@ public final class PruneSelfTest {
                     PruneBackups.Manifest manifest = newest();
                     check("removal finishes with a backup", manifest != null && "done".equals(manifest.state) && manifest.files > 0);
                     check("the backup lists the removed chunk", manifest != null && java.util.Arrays.stream(manifest.removed).anyMatch(k -> k == key(2, 2)));
+                    if (manifest != null) {
+                        for (long removedKey : manifest.removed) {
+                            if (removedKey != key(2, 2)) {
+                                built = removedKey;
+                                break;
+                            }
+                        }
+                    }
+                    check("the prune removed a second chunk to build on", built != Long.MIN_VALUE);
                     waiting = storage.read(key(2, 2));
                     next(Step.CHECK_REMOVED);
                     yield false;
@@ -186,6 +201,10 @@ public final class PruneSelfTest {
                     level.getChunk(x0 + 2, z0 + 2);
                     check("the removed chunk regenerates fresh", !level.getBlockState(marker(2, 2)).is(Blocks.DIAMOND_BLOCK));
                     check("kept chunks are untouched", level.getBlockState(marker(5, 2)).is(Blocks.GOLD_BLOCK));
+                    // A player comes back to the other removed chunk, spends a while there and builds.
+                    LevelChunk rebuilt = level.getChunk(ChunkKeys.x(built), ChunkKeys.z(built));
+                    level.setBlock(builtMarker(), Blocks.EMERALD_BLOCK.defaultBlockState(), 3);
+                    rebuilt.setInhabitedTime(20L * 60 * 5);
                     if (!failures.isEmpty()) yield finish();
                     next(Step.WAIT_UNLOAD_AGAIN);
                     yield false;
@@ -203,13 +222,42 @@ public final class PruneSelfTest {
                 case UNDO -> {
                     if (WorldPrune.running() != null) yield false;
                     PruneBackups.Manifest manifest = newest();
-                    check("undo marks the backup as put back", manifest != null && "undone".equals(manifest.state) && manifest.restored > 0);
+                    check("undo puts back what it can and keeps the rebuilt chunk for later", manifest != null
+                            && "done".equals(manifest.state) && manifest.restored > 0
+                            && manifest.removed.length == 1 && manifest.removed[0] == built);
                     next(Step.CHECK_UNDONE);
                     yield false;
                 }
                 case CHECK_UNDONE -> {
                     level.getChunk(x0 + 2, z0 + 2);
                     check("undo brings the original chunk back", level.getBlockState(marker(2, 2)).is(Blocks.DIAMOND_BLOCK));
+                    level.getChunk(ChunkKeys.x(built), ChunkKeys.z(built));
+                    check("undo leaves a chunk players built on since the prune as it is",
+                            level.getBlockState(builtMarker()).is(Blocks.EMERALD_BLOCK));
+                    if (!failures.isEmpty()) yield finish();
+                    next(Step.WAIT_UNLOAD_ANYWAY);
+                    yield false;
+                }
+                case WAIT_UNLOAD_ANYWAY -> {
+                    if (patchInUse()) yield false;
+                    String problem = UndoTask.start(source, newest(), true);
+                    if (problem != null) {
+                        failures.add("prune: undo anyway refused: " + problem);
+                        yield finish();
+                    }
+                    next(Step.UNDO_ANYWAY);
+                    yield false;
+                }
+                case UNDO_ANYWAY -> {
+                    if (WorldPrune.running() != null) yield false;
+                    PruneBackups.Manifest manifest = newest();
+                    check("undo anyway finishes the backup", manifest != null && "undone".equals(manifest.state));
+                    next(Step.CHECK_ANYWAY);
+                    yield false;
+                }
+                case CHECK_ANYWAY -> {
+                    level.getChunk(ChunkKeys.x(built), ChunkKeys.z(built));
+                    check("undo anyway puts the old land back over the new build", !level.getBlockState(builtMarker()).is(Blocks.EMERALD_BLOCK));
                     if (!failures.isEmpty()) yield finish();
                     // An area someone picked keeps chunks that are loaded right now in the plan; they're
                     // only skipped if still loaded at confirm. The chunk was just loaded above.

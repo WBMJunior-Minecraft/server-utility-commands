@@ -86,9 +86,10 @@ public final class PruneCommands {
                         .then(Commands.literal("anyway").executes(ctx -> confirm(ctx, true))))
                 .then(Commands.literal("cancel").executes(PruneCommands::cancel))
                 .then(Commands.literal("undo")
-                        .executes(ctx -> undo(ctx, null))
+                        .executes(ctx -> undo(ctx, null, false))
                         .then(Commands.argument("backup", Args.word()).suggests(BACKUPS)
-                                .executes(ctx -> undo(ctx, Args.getWord(ctx, "backup")))))
+                                .executes(ctx -> undo(ctx, Args.getWord(ctx, "backup"), false))
+                                .then(Commands.literal("anyway").executes(ctx -> undo(ctx, Args.getWord(ctx, "backup"), true)))))
                 .then(Commands.literal("backups")
                         .executes(PruneCommands::backups)
                         .then(Commands.literal("delete")
@@ -292,7 +293,7 @@ public final class PruneCommands {
         return 1;
     }
 
-    private static int undo(CommandContext<CommandSourceStack> ctx, String id) {
+    private static int undo(CommandContext<CommandSourceStack> ctx, String id, boolean anyway) {
         CommandSourceStack source = ctx.getSource();
         if (busy(source)) return 0;
         PruneBackups.Manifest manifest = null;
@@ -316,7 +317,7 @@ public final class PruneCommands {
         }
         String problem;
         try {
-            problem = UndoTask.start(source, manifest);
+            problem = UndoTask.start(source, manifest, anyway);
         } catch (IllegalStateException e) {
             problem = e.getMessage();
         }

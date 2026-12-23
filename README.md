@@ -156,7 +156,7 @@ Nothing is removed without a preview, a confirmation and a backup:
 
 1. `/prune here` looks at the chunks around you (8 chunks out by default), and `/prune scan` looks through a whole world. Either one shows what could go and why the rest stays, and draws red lines on the ground around the chunks that would go when you're close by. Nothing changes yet.
 2. `/prune confirm` (or the Confirm button) first copies every chunk it will remove into a backup in `world/serverutilitycommands/prune-backups/`, then removes them. Plans expire after 10 minutes.
-3. `/prune undo` puts the last removal back exactly as it was, even if someone has visited and regenerated those spots since. Chunks loaded at that moment are skipped and can be put back later.
+3. `/prune undo` puts the last removal back exactly as it was. A spot that came back after the prune and that players have spent time in since keeps what's there now, so nothing they built is lost; the undo says which spots it left. `/prune undo <backup> anyway` puts the old land back over those too. Chunks loaded at that moment are skipped and can be put back later.
 
 A chunk stays when any of these is true:
 
@@ -175,7 +175,8 @@ A chunk stays when any of these is true:
 | `/prune show` / `confirm` / `cancel` | Shows your plan again, carries it out, or drops it |
 | `/prune confirm anyway` | Carries out the plan even though some of its chunks are loaded, skipping those |
 | `/prune outline` | Turns the red lines around your plan's chunks on or off |
-| `/prune undo [backup]` | Puts a removal back, the latest one if no name is given |
+| `/prune undo [backup]` | Puts a removal back, the latest one if no name is given, leaving spots players have been in since |
+| `/prune undo <backup> anyway` | Puts a removal back over spots players have been in since, too |
 | `/prune backups` / `backups delete <backup>` | Lists the backups with their size, or deletes one to free the space |
 | `/prune protect add <name> [radius]` | Protects the chunks around where you stand (8 chunks by default) |
 | `/prune protect remove <name>` / `protect list` | Removes or lists protected areas |
