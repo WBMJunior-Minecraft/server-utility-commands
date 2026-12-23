@@ -1,22 +1,43 @@
-Homes, teleport requests, moderation tools and game night controls for Minecraft 26.x servers, on Fabric and NeoForge. Only the server needs the mod, so everyone joins with a plain vanilla client.
+<!--
+Modrinth page for Server Utility Commands. Paste everything below this comment into the project's Description.
 
-I built it for running a server full of friends or students, where one admin has to move, quiet or organize a whole room of players at once. Feature requests are always welcome.
+Name: Server Utility Commands
+Slug: server-utility-commands
+Summary: Homes, teleport requests, moderation tools and game night controls for your server. Only the server needs the mod, so players can join with a vanilla client.
+Categories: Management, Social, Utility
+Environment: Server required, client optional
+License: LGPL-3.0-only
+Source: https://github.com/WBMJunior-Minecraft/server-utility-commands
+Issues: https://github.com/WBMJunior-Minecraft/server-utility-commands/issues
+-->
 
-**1.1.0 fixes a bug that could lose data.** In 1.0.0, if `server.json` or a player's file couldn't be read, for example after a typo while editing it by hand, the next save replaced it with an empty one, and its warps, mutes, groups or homes were gone. 1.1.0 keeps a copy of the unreadable file instead. Files saved by 1.0.0 load as they are, so updating needs nothing else.
+**If your server still runs version 1.0.0, please update when you can.** In 1.0.0, a save file that couldn't be read, for example after a typo while editing it by hand, was replaced with an empty one, and its homes, warps, mutes or groups were lost. Newer versions keep a copy of the file instead, and files saved by 1.0.0 load as they are.
 
-## Highlights
+Homes, teleport requests, moderation tools and game night controls for your server. Only the server needs the mod, so everyone can join with a plain vanilla client.
+
+I built it for running a server full of friends or students, where one admin has to move, quiet or organize a whole room of players at once.
+
+## At a glance
+
+- **Minecraft:** 26.1 to 26.4.1
+- **Loaders:** Fabric (with Fabric API) and NeoForge
+- **Install on:** the server. Staff can also add it to their own game for a few extras
+- **Optional:** LuckPerms, Curios, Xaero's World Map, JourneyMap, VoxelMap and BlueMap
+
+## What it does
 
 - **Homes and travel:** homes, `/back`, teleport requests, spawn, warps and random teleport.
 - **Moderation:** timed mutes with reasons, warnings on record, freeze, vanish, social spy, and inventory and ender chest viewing.
-- **Whole groups at once:** every operator command takes lists like `Alice,Bob`, `#all,!Bob`, `#near:20` or `#random:3`, and you can save groups like `#red`.
+- **Whole groups at once:** operator commands that take players also take lists like `Alice,Bob`, `#all,!Bob`, `#near:20` or `#random:3`, and you can save groups like `#red`.
 - **Game nights:** shuffle players into teams, send them to their bases, switch game modes, turn PvP off for some players, and put titles and countdowns on their screens.
-- **World Prune:** shrink a big world by removing land players barely visited, with a preview, a backup and an undo. Works from `/admin` or from Xaero's World Map, JourneyMap, VoxelMap and BlueMap.
+- **World Prune:** shrink a big world by removing land players barely visited, with a preview, a backup and an undo.
 - **Restarts and maintenance:** restart with warnings and an on-screen countdown, on a schedule or on demand, and let only staff in while you work.
-- **Chat cleanup:** delete a message from everyone's chat after it's sent, and right-click a message to delete, mute, warn or kick, for staff who also install the mod.
-- **Admin dashboard:** `/admin` opens a clickable menu for players, groups, mutes, warps, weather, World Prune, restarts and server status.
-- **Plays well with others:** a permission node for every command (LuckPerms works), and a config file for limits and cooldowns.
+- **Chat cleanup:** delete a message from everyone's chat after it's sent. Staff who also install the mod can right-click a message to delete, mute, warn or kick.
+- **Admin dashboard:** `/admin` opens a clickable menu that works on vanilla clients, for server status, players, groups, mutes, recent chat, warps, time and weather, World Prune, restarts and maintenance.
 
-## Everyone's commands
+## How to use it
+
+### Commands for everyone
 
 | Command | What it does |
 | --- | --- |
@@ -27,9 +48,9 @@ I built it for running a server full of friends or students, where one admin has
 | `/tpaccept` / `/tpdeny` / `/tpacancel` | Accepts, denies or cancels a request |
 | `/spawn` / `/warp [name]` / `/warps` | Teleports to the spawn or a warp, or lists the warps |
 | `/rtp` (or `/wild`) | Takes you to a random safe spot, with a 5 minute wait between uses |
-| `/afk` | Marks you as away. Idle players are marked by themselves |
+| `/afk` | Marks you as away. Idle players are marked automatically |
 
-## Operator commands
+### Commands for operators
 
 | Command | What it does |
 | --- | --- |
@@ -37,17 +58,17 @@ I built it for running a server full of friends or students, where one admin has
 | `/warn <players> <reason>` / `/warnings` / `/delwarn` | Gives warnings that stay on record |
 | `/freeze <players>` / `/unfreeze <players>` | Holds players in place, even across log-outs |
 | `/vanish` | Hides you from everyone who isn't an operator, with a fake leave message |
-| `/invsee` / `/endersee` / `/curiosee` | Opens a player's inventory, ender chest or Curios slots to view and edit |
+| `/invsee` / `/endersee` / `/curiosee` | Opens a player's inventory, ender chest or Curios slots (NeoForge) to view and edit |
 | `/whois <player>` / `/seen <player>` | A player's details, or when they were last online |
 | `/heal` / `/feed` / `/fly` / `/god` | For one player or a whole list |
 | `/nick` / `/setnick` | Nicknames in chat and the tab list, with `&` colors |
 | `/socialspy` / `/broadcast` | Reads private messages, or announces to everyone |
 | `/setspawn` / `/setwarp` / `/delwarp` | Sets the spawn and manages warps |
 | `/delchat <player> [count \| all]` / `/chatlog` | Deletes a player's recent chat messages from everyone's chat, or lists recent chat with Delete buttons |
-| `/restart [in <wait> \| now \| cancel]` | Restarts with chat warnings and a countdown, or calls one off. Needs the start script from the README or a host that starts the server again |
+| `/restart [in <wait> \| now \| cancel]` | Restarts with chat warnings and a countdown, or calls one off |
 | `/maintenance on [message]` / `off` / `allow <player>` | Lets only staff and an allow list join |
 
-## Lists of players and saved groups
+### Lists of players and saved groups
 
 Anywhere a command takes `<players>`, you can write a list with commas and no spaces. Tab completion helps with every part.
 
@@ -62,11 +83,11 @@ Anywhere a command takes `<players>`, you can write a list with commas and no sp
 | `#random:3` | 3 random players |
 | `@a[distance=..10]` | any vanilla selector |
 
-Lists and groups also work in vanilla commands and other mods' commands, like `/give #red bread 4` or `/tp #team1 ~ ~ ~`, and tab completion offers them there too, for operators and command blocks.
+For operators and command blocks, lists and groups also work in vanilla commands and other mods' commands, like `/give #red bread 4` or `/tp #team1 ~ ~ ~`.
 
 Save groups with `/group add red Alice,Bob`, shuffle players into even teams with `/group split #nonops 2`, or pick someone at random with `/group pick #all 1 it`. Groups remember offline members too.
 
-## Events and game nights
+### Events and game nights
 
 | Command | What it does |
 | --- | --- |
@@ -92,33 +113,31 @@ A capture the flag night might go like this:
 /bring #all
 ```
 
-## Admin dashboard
-
-`/admin` opens a chest menu that works on vanilla clients:
-
-- **Server status:** TPS, tick time, memory, players and uptime, live.
-- **Players:** click a head to teleport, heal, freeze, mute, change game mode, open their inventory and more.
-- **Groups:** run a whole group from one screen, or shuffle everyone into teams with one click.
-- **Mutes, warps and world:** unmute, jump to warps, and set the time and weather.
-
-## World Prune
+### World Prune
 
 Worlds fill up with land someone flew past once. World Prune removes those chunks so the save gets smaller and the land comes back fresh, with any new terrain, the next time someone goes there.
 
 - `/prune here` or `/prune scan` shows what would go and why the rest stays, with red lines on the ground around it.
 - Chunks people spent time in, chunks with signs or stored items, and chunks near spawn, warps, homes, players and protected areas always stay.
 - `/prune confirm` backs everything up before removing it, and `/prune undo` puts it back. Undo leaves any spot players have been in since, so nothing they built afterwards is lost.
-- Admins can do it all from `/admin`, or by right-clicking on Xaero's World Map, JourneyMap or VoxelMap. BlueMap shows the plan on its web map.
+- Admins can do it all from `/admin`, or by right-clicking on Xaero's World Map, JourneyMap or VoxelMap if they have this mod on their own game too. BlueMap shows the plan on its web map.
 
-## Permissions and config
+## Settings
 
-Every command has a node like `serverutilitycommands.command.fly`, so LuckPerms can give or take any of them. Without a permissions mod, normal op levels decide. `config/serverutilitycommands.json` sets home limits, cooldowns, the `/rtp` range, AFK time and more, and `/suc reload` applies changes without a restart.
+- **Config file:** `config/serverutilitycommands.json` sets home limits, cooldowns, the `/rtp` range, AFK time, restart times and more. `/suc reload` applies changes without a restart.
+- **Permissions:** every command has a node like `serverutilitycommands.command.fly`, so LuckPerms can give or take any of them. Without a permissions mod, normal op levels decide.
 
-## Versions
+## Good to know
 
-Minecraft 26.1.x, 26.2, 26.3 and 26.4, each on Fabric (with Fabric API) and NeoForge. Older versions for 1.20.x are still on the Versions tab.
+- `/restart` needs the start script from the [README](https://github.com/WBMJunior-Minecraft/server-utility-commands#restarts-and-maintenance), or a host that starts the server again by itself. Without either, the command stays off so your server isn't left down by accident.
+- Without a permissions mod, `/prune` and `/restart` need op level 4, the server owner's level.
+- An older Fabric version for 1.20.1 to 1.20.6 is still on the Versions tab. It has far fewer features than this page lists.
 
-Made by WBMJunior, with Claude as co-author.
+## Thank you
+
+Thank you for giving Server Utility Commands a try. Feature requests are always welcome, and if something isn't working, please feel free to tell me on [GitHub](https://github.com/WBMJunior-Minecraft/server-utility-commands/issues).
+
+Made by WBMJunior, with Claude as co-author. Licensed under LGPL-3.0: you're welcome to use it in any modpack or server, and to fork it, as long as changes to the mod itself stay open source under the same license.
 
 ---
 
