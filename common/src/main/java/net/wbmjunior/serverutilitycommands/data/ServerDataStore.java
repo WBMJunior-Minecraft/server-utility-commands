@@ -16,6 +16,11 @@ public final class ServerDataStore {
     public static void open(MinecraftServer server) {
         file = server.getWorldPath(LevelResource.ROOT).resolve(ServerUtilityCommands.MOD_ID).resolve("server.json");
         data = JsonFiles.read(file, ServerData.class, ServerData::new);
+        int dropped = data.repair();
+        if (dropped > 0) {
+            ServerUtilityCommands.LOG.warn("Left out {} damaged entries in {} (a group member, mute, warp or protected area"
+                    + " that wasn't readable). The rest loaded normally", dropped, file);
+        }
     }
 
     public static void close() {

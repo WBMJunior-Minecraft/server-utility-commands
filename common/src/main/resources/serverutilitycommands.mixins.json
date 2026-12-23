@@ -24,12 +24,14 @@
     "ServerGamePacketListenerImplMixin",
     "ServerLevelPruneAccessor",
     "ServerPlayerMixin",
+    "TeamMsgCommandMixin",
     "TrackedEntityInvoker"
   ],
   "client": [
     "ChatComponentAccessor",
     "ChatListenerMixin",
-    "ChatScreenMixin"
+    "ChatScreenMixin",
+    "ClientPacketListenerChatMixin"
   ],
   "injectors": {
     "defaultRequire": 1

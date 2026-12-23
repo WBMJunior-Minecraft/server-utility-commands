@@ -245,17 +245,37 @@ public final class PlayerCommands {
             int x = (int) Math.floor(border.getCenterX()) + random.nextInt(radius * 2 + 1) - radius;
             int z = (int) Math.floor(border.getCenterZ()) + random.nextInt(radius * 2 + 1) - radius;
             if (!border.isWithinBounds(new BlockPos(x, 0, z))) continue;
-            level.getChunk(x >> 4, z >> 4);
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            if (y <= level.getMinY()) continue;
-            BlockPos feet = new BlockPos(x, y, z);
-            BlockState ground = level.getBlockState(feet.below());
-            if (!ground.getFluidState().isEmpty() || ground.isAir()) continue;
-            if (!level.getBlockState(feet).getFluidState().isEmpty()) continue;
-            if (!level.getBlockState(feet).isAir() || !level.getBlockState(feet.above()).isAir()) continue;
-            return feet;
+            BlockPos feet = safeSpot(level, x, z);
+            if (feet != null) return feet;
         }
         return null;
+    }
+
+    /** Where a player can stand at this column: on solid, dry ground with room to stand. Loads the chunk. */
+    public static BlockPos safeSpot(ServerLevel level, int x, int z) {
+        level.getChunk(x >> 4, z >> 4);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (y <= level.getMinY()) return null;
+        BlockPos feet = new BlockPos(x, y, z);
+        BlockState ground = level.getBlockState(feet.below());
+        if (!ground.getFluidState().isEmpty() || ground.isAir()) return null;
+        if (!roomFor(level, feet) || !roomFor(level, feet.above())) return null;
+        return feet;
+    }
+
+    /**
+     * Whether a player fits in this block: nothing solid, no water or lava, nothing that hurts or traps.
+     * Grass, flowers and snow layers are fine; turning them down made /rtp fail in most land.
+     */
+    private static boolean roomFor(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir()) return true;
+        if (!state.getFluidState().isEmpty()) return false;
+        if (!state.getCollisionShape(level, pos).isEmpty()) return false;
+        return !state.is(net.minecraft.tags.BlockTags.FIRE) && !state.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH)
+                && !state.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW) && !state.is(net.minecraft.world.level.block.Blocks.COBWEB)
+                && !state.is(net.minecraft.world.level.block.Blocks.WITHER_ROSE) && !state.is(net.minecraft.world.level.block.Blocks.NETHER_PORTAL)
+                && !state.is(net.minecraft.world.level.block.Blocks.END_PORTAL);
     }
 
     public static void clear() {

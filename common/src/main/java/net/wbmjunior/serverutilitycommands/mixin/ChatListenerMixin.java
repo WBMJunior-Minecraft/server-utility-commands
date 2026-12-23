@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MessageSignature;
 import net.minecraft.network.chat.PlayerChatMessage;
 import net.wbmjunior.serverutilitycommands.chatmenu.ChatMenuClient;
-import net.wbmjunior.serverutilitycommands.moderation.ChatLog;
+import net.wbmjunior.serverutilitycommands.moderation.StandInKeys;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -41,7 +41,7 @@ public abstract class ChatListenerMixin {
 
     private static MessageSignature standIn(MessageSignature signature, PlayerChatMessage message) {
         if (message.isSystem()) return signature;
-        MessageSignature key = signature != null ? signature : ChatLog.keyOf(message);
+        MessageSignature key = signature != null ? signature : StandInKeys.keyOf(message);
         // Who sent it, so the chat menu can name them when the message is right-clicked.
         ChatMenuClient.remember(key, message.sender());
         return key;

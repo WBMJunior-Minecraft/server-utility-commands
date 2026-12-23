@@ -26,8 +26,25 @@ public final class JsonFiles {
             T value = GSON.fromJson(reader, type);
             return value == null ? fallback.get() : value;
         } catch (IOException | JsonParseException e) {
-            ServerUtilityCommands.LOG.error("Could not read {}, starting fresh", file, e);
+            // Keep the file aside first: the next save would otherwise replace it with the empty fallback.
+            Path kept = keepAside(file);
+            ServerUtilityCommands.LOG.error("Could not read {}, starting fresh. {}", file,
+                    kept != null ? "The unreadable file was copied to " + kept.getFileName() + ", to fix by hand and put back"
+                            : "It couldn't be copied aside, so copy it somewhere safe before the server saves", e);
             return fallback.get();
+        }
+    }
+
+    /** Copies an unreadable file to name.unreadable-time next to it. Returns the copy, or null. */
+    private static Path keepAside(Path file) {
+        String stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        Path copy = file.resolveSibling(file.getFileName() + ".unreadable-" + stamp);
+        try {
+            Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
+            return copy;
+        } catch (IOException e) {
+            ServerUtilityCommands.LOG.error("Could not copy {} aside", file, e);
+            return null;
         }
     }
 
