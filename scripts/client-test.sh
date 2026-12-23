@@ -10,9 +10,10 @@ probes=$((port - 1000))
 server=$loader/runs/clienttestserver
 client=$loader/runs/clienttest
 mkdir -p "$server" "$client"
-# A fresh world and fresh SUC data every time.
+# A fresh world, fresh SUC data and nobody opped every time.
 if [ -d "$server/world" ]; then mkdir -p "$server/old"; mv "$server/world" "$server/old/world-$(date +%s)"; fi
 echo eula=true > "$server/eula.txt"
+echo '[]' > "$server/ops.json"
 cat > "$server/server.properties" <<P
 online-mode=false
 enforce-secure-profile=false
