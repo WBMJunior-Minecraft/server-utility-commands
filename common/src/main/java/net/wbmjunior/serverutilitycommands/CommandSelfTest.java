@@ -623,7 +623,12 @@ final class CommandSelfTest {
 
         // Tab completion for lists in vanilla commands: the client asks the server for those arguments.
         check("vanilla player arguments ask the server for completion", PlayerListSuggestions.covers("give targets")
-                && PlayerListSuggestions.covers("teleport targets") && PlayerListSuggestions.covers("effect give targets"));
+                && (PlayerListSuggestions.covers("teleport targets") || PlayerListSuggestions.covers("teleport destination"))
+                && PlayerListSuggestions.covers("effect give targets"));
+        // A game keeps only the newest answer it asked the server for, so two arguments side by side that
+        // both ask, like /tp's destination and targets, left /tp with no completion at all.
+        check("no two arguments side by side both ask the server for completion: " + PlayerListSuggestions.crowded(),
+                PlayerListSuggestions.crowded().isEmpty());
         check("/give completes groups", offers(alice, "give #s", "#sel"));
         check("/give still completes names and selectors, with the groups", offers(alice, "give ", "Bob", "@a", "#sel", "#all"));
         check("/tp completes the next entry after a comma", offers(alice, "tp Bob,", "Carol", "#sel"));

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+### Fixed
+- Tab completion for `/tp` and `/teleport` was empty for operators in 1.1.0: no names, selectors, groups or `~`. Two of its arguments both asked the server for suggestions, and the game only keeps its newest question, so it dropped both. Now only one argument at each spot asks, and every other command that takes players or places completes as before.
+- NeoForge no longer shows a "Warnings while loading mods" screen about the mod's `logoFile`. The icon now uses `iconFile`, which NeoForge asks for. Very old NeoForge 26.1.2 builds don't read it and show no icon in the mod list.
+
 ## 1.1.0
 
 **Update soon if you run 1.0.0.** If SUC's save file (`server.json`) or a player's file couldn't be read, for example after a typo while editing it by hand, 1.0.0 started fresh and the next save replaced the file with an empty one. Every warp, mute, group and home in it was gone. 1.1.0 keeps a copy of the unreadable file and says in the log where it is, so nothing is lost. Updating needs nothing else: files saved by 1.0.0 load as they are.
