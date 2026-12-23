@@ -106,6 +106,26 @@ jobs:
               exit 1
             fi
           done
+      - name: Start a Fabric server beside C2ME
+        # C2ME keeps loaded chunks its own way, which World Prune has to see through.
+        env:
+          SUC_SELFTEST: "1"
+        run: |
+          set -u
+          rm -rf fabric/runs/server/world
+          log=fabric-c2me-server.log
+          timeout 900 ./gradlew :fabric:runServer -Pc2me -Pmc=${{ matrix.mc }} --console=plain > "$log" 2>&1 < /dev/null || true
+          grep "SUC SELFTEST" "$log" | grep -v "SELFTEST ok" | sed 's/.*SUC SELFTEST/ /' || true
+          if ! grep -qE "^\s*- c2me " "$log"; then
+            tail -n 150 "$log"
+            echo "::error::C2ME didn't load on ${{ matrix.mc }}, so nothing was tested beside it"
+            exit 1
+          fi
+          if ! grep -q "SUC SELFTEST PASSED" "$log"; then
+            tail -n 150 "$log"
+            echo "::error::The self-test beside C2ME failed on ${{ matrix.mc }}"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: serverutilitycommands-${{ matrix.mc }}

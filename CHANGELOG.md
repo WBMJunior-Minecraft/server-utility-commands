@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.2
+
+### Fixed
+- Beside C2ME, World Prune didn't see chunks that were only partly loaded, like those at the edge of what a player can see. It could remove their saved copies, and `/prune undo` could say it had put such a chunk back when the game then saved over it. Both now leave those chunks alone, as they always did without C2ME. Everything it removed is in its backup.
+
 ## 1.1.1
 
 ### Added

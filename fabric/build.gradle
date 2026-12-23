@@ -6,6 +6,10 @@ dependencies {
     minecraft("com.mojang:minecraft:${minecraft_version}")
     implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
     implementation("net.fabricmc.fabric-api:fabric-api:${fabric_version}")
+    // C2ME keeps loaded chunks its own way, so the self-test also runs beside it: runServer -Pc2me
+    if (providers.gradleProperty('c2me').present) {
+        runtimeOnly("maven.modrinth:c2me-fabric:${c2me_version}")
+    }
 }
 
 loom {

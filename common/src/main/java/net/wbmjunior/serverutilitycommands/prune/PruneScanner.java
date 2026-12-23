@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.LongPredicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -57,6 +58,9 @@ final class PruneScanner {
     private final LongSet inUse;
     private final Area area;
     private final Settings settings;
+    /** Bytes each saved chunk takes. Filled in by run. */
+    private final Long2IntOpenHashMap sizes = new Long2IntOpenHashMap();
+    private final LongSet unfinished = new LongOpenHashSet();
 
     PruneScanner(String owner, String dimension, Path regionDir, ChunkScanAccess reader, LongSet protectedChunks,
                  LongSet inUse, Area area, Settings settings) {
@@ -72,7 +76,6 @@ final class PruneScanner {
 
     PrunePlan run() throws IOException {
         // Chunks saved in the scanned part of the world, and a margin around it for the buffer check.
-        Long2IntOpenHashMap sizes = new Long2IntOpenHashMap();
         listSavedChunks(sizes);
 
         LongSet kept = new LongOpenHashSet();
@@ -98,7 +101,6 @@ final class PruneScanner {
         total.set(toRead.size());
 
         LongArrayList candidates = new LongArrayList();
-        int unfinished = 0;
         int keptVisited = 0;
         int keptItems = 0;
         int keptOld = 0;
@@ -144,7 +146,7 @@ final class PruneScanner {
                 } else if (!status.equals("minecraft:full") && !status.equals("full")) {
                     // Never finished generating, so nobody has been there. It will generate the same way.
                     candidates.add(key);
-                    unfinished++;
+                    unfinished.add(key);
                 } else if (area != null && area.everything()) {
                     candidates.add(key);
                 } else if (tag.getLongOr("InhabitedTime", 0L) > settings.maxInhabitedTicks()) {
@@ -174,8 +176,28 @@ final class PruneScanner {
         }
         if (cancelled.get()) return null;
         return new PrunePlan(owner, dimension, System.currentTimeMillis(), chunks.toLongArray(),
-                area != null && area.everything(), existing, unfinished, keptProtected, keptLoaded, keptVisited,
+                area != null && area.everything(), existing, unfinished.size(), keptProtected, keptLoaded, keptVisited,
                 keptItems, keptBuffer, keptOld, bytes);
+    }
+
+    /** The finished plan without the chunks that turned out to be in use, counted as loaded instead. */
+    PrunePlan without(PrunePlan plan, LongPredicate inUse) {
+        LongArrayList chunks = new LongArrayList(plan.chunks().length);
+        long bytes = plan.bytes();
+        int stillUnfinished = plan.unfinished();
+        for (long key : plan.chunks()) {
+            if (inUse.test(key)) {
+                bytes -= sizes.get(key);
+                if (unfinished.contains(key)) stillUnfinished--;
+            } else {
+                chunks.add(key);
+            }
+        }
+        int loaded = plan.chunks().length - chunks.size();
+        if (loaded == 0) return plan;
+        return new PrunePlan(plan.owner(), plan.dimension(), plan.createdAt(), chunks.toLongArray(), plan.everything(),
+                plan.existing(), stillUnfinished, plan.keptProtected(), plan.keptLoaded() + loaded, plan.keptVisited(),
+                plan.keptItems(), plan.keptBuffer(), plan.keptOld(), bytes);
     }
 
     private static boolean nearKept(long key, LongSet kept, int buffer) {
