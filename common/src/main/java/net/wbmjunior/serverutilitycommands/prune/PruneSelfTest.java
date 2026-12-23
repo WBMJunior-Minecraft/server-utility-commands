@@ -27,7 +27,7 @@ public final class PruneSelfTest {
     private static final int SIZE = 8;
     private static final int TIMEOUT_TICKS = 20 * 120;
 
-    private enum Step { WAIT_UNLOAD, WAIT_FLUSH, SCAN, REMOVE, CHECK_REMOVED, WAIT_UNLOAD_AGAIN, UNDO, CHECK_UNDONE, WAIT_UNLOAD_ANYWAY, UNDO_ANYWAY, CHECK_ANYWAY, AREA_SCAN, DONE }
+    private enum Step { WAIT_UNLOAD, WAIT_FLUSH, SCAN, REMOVE, CHECK_REMOVED, WAIT_UNLOAD_AGAIN, UNDO, CHECK_UNDONE, WAIT_UNLOAD_ANYWAY, UNDO_ANYWAY, CHECK_ANYWAY, AREA_SCAN, WAIT_UNLOAD_PART, WAIT_FLUSH_PART, PART_LOADED, PART_SCAN, PART_REMOVE, DONE }
 
     private final MinecraftServer server;
     private final ServerLevel level;
@@ -41,6 +41,8 @@ public final class PruneSelfTest {
     private int ticks;
     /** A removed chunk that a player comes back to and builds on before the undo. */
     private long built = Long.MIN_VALUE;
+    /** When the chunks around the test's loaded chunk have had time to load partway. */
+    private int partLoadedAt;
 
     private PruneSelfTest(MinecraftServer server, List<String> failures) {
         this.server = server;
@@ -113,6 +115,7 @@ public final class PruneSelfTest {
         }
         level.setBlock(marker(2, 2), Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
         level.setBlock(marker(5, 2), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+        level.setBlock(marker(1, 1), Blocks.LAPIS_BLOCK.defaultBlockState(), 3);
         LevelChunk visited = level.getChunk(x0 + 5, z0 + 2);
         visited.setInhabitedTime(20L * 60 * 60);
         level.setBlock(marker(2, 5), Blocks.CHEST.defaultBlockState(), 3);
@@ -273,6 +276,53 @@ public final class PruneSelfTest {
                     check("an area plan keeps a loaded chunk in it", plan != null && contains(plan, key(2, 2)));
                     level.getChunk(x0 + 2, z0 + 2);
                     check("confirm sees which planned chunks are loaded", plan != null && WorldPrune.loadedNow(server, plan) == 1);
+                    if (!failures.isEmpty()) yield finish();
+                    next(Step.WAIT_UNLOAD_PART);
+                    yield false;
+                }
+                case WAIT_UNLOAD_PART -> {
+                    if (patchInUse()) yield false;
+                    waiting = storage.flush();
+                    next(Step.WAIT_FLUSH_PART);
+                    yield false;
+                }
+                case WAIT_FLUSH_PART -> {
+                    if (!waiting.isDone()) yield false;
+                    // Loads a chunk outside the patch for real. The patch's near edge is then in memory, but only
+                    // partway: players and mobs can't be in it. Every player has a ring of these at the edge of
+                    // what they can see.
+                    level.setChunkForced(x0 - 4, z0 + 1, true);
+                    partLoadedAt = ticks + 100;
+                    next(Step.PART_LOADED);
+                    yield false;
+                }
+                case PART_LOADED -> {
+                    if (ticks < partLoadedAt || level.getChunkSource().getChunkNow(x0 - 4, z0 + 1) == null) yield false;
+                    check("the test's edge chunk isn't fully loaded", level.getChunkSource().getChunkNow(x0 + 1, z0 + 1) == null);
+                    check("a partly loaded chunk counts as in use", storage.inUse(key(1, 1)));
+                    ScanTask.start(source, level, null, null);
+                    next(Step.PART_SCAN);
+                    yield false;
+                }
+                case PART_SCAN -> {
+                    if (WorldPrune.running() != null) yield false;
+                    PrunePlan plan = WorldPrune.takePlan("server");
+                    check("a whole-world scan keeps a partly loaded chunk", plan != null && plan.keptLoaded() > 0 && !contains(plan, key(1, 1)));
+                    // Even a plan that names it leaves it alone.
+                    String problem = RemoveTask.start(source, new PrunePlan("server", WorldPrune.dimensionId(level), System.currentTimeMillis(),
+                            new long[] {key(1, 1)}, true, 1, 0, 0, 0, 0, 0, 0, 0, 0));
+                    if (problem != null) {
+                        failures.add("prune: confirm refused: " + problem);
+                        yield finish();
+                    }
+                    next(Step.PART_REMOVE);
+                    yield false;
+                }
+                case PART_REMOVE -> {
+                    if (WorldPrune.running() != null) yield false;
+                    PruneBackups.Manifest manifest = newest();
+                    check("confirm never removes a partly loaded chunk", manifest != null && manifest.removed.length == 0);
+                    level.setChunkForced(x0 - 4, z0 + 1, false);
                     yield finish();
                 }
                 case DONE -> true;

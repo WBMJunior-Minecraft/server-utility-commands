@@ -17,7 +17,10 @@ public interface ChunkMapPruneAccessor {
     @Accessor("updatingChunkMap")
     Long2ObjectLinkedOpenHashMap<ChunkHolder> serverutilitycommands$getUpdatingChunkMap();
 
-    /** The same question through the game's own method, which mods that keep chunks their own way (C2ME) answer too. */
+    /**
+     * One chunk from that map, or null, through the game's own method. Mods that keep chunks their own way
+     * (C2ME) leave the map empty but still answer this.
+     */
     @Invoker("getUpdatingChunkIfPresent")
     ChunkHolder serverutilitycommands$getUpdatingChunk(long key);
 

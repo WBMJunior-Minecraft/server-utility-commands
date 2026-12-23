@@ -67,14 +67,17 @@ final class PruneStorage {
      * entities in memory. World Prune never reads for a backup, removes or restores such a chunk.
      */
     boolean inUse(long key) {
-        return chunkMapAccess.serverutilitycommands$getUpdatingChunkMap().containsKey(key)
-                || chunkMapAccess.serverutilitycommands$getUpdatingChunk(key) != null
+        return chunkMapAccess.serverutilitycommands$getUpdatingChunk(key) != null
                 || chunkMapAccess.serverutilitycommands$getPendingUnloads().containsKey(key)
                 || level.getForcedChunks().contains(key)
                 || entityManager.serverutilitycommands$getChunkLoadStatuses().containsKey(key);
     }
 
-    /** Every chunk in use right now, for dropping chunks the game touched while a backup was being read. */
+    /**
+     * Every chunk in use right now that the game can list, for dropping chunks it touched while a backup was
+     * being read. Mods that keep chunks their own way (C2ME) leave partly loaded ones out of the game's list,
+     * so anything about to be removed or restored has to pass inUse too.
+     */
     void forEachInUse(java.util.function.LongConsumer action) {
         chunkMapAccess.serverutilitycommands$getUpdatingChunkMap().keySet().forEach(action);
         chunkMapAccess.serverutilitycommands$getPendingUnloads().keySet().forEach(action);
