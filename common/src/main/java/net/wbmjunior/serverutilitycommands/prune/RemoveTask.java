@@ -43,6 +43,7 @@ final class RemoveTask implements WorldPrune.Task {
     private final List<CompletableFuture<Void>> writes = new ArrayList<>();
     private List<ChunkBackup> batch = new ArrayList<>();
     private int next;
+    private int asked;
     private Phase phase = Phase.READING;
     private CompletableFuture<Void> flush;
     private int removed;
@@ -104,10 +105,7 @@ final class RemoveTask implements WorldPrune.Task {
     }
 
     private boolean read() {
-        // A chunk the game picked up after its backup was read may have changed. Leave it alone.
-        storage.forEachInUse(key -> {
-            if (planned.contains(key)) dropped.add(key);
-        });
+        dropInUse();
         while (next < queue.length && reading.size() < IN_FLIGHT) {
             long key = queue[next++];
             if (dropped.contains(key) || storage.inUse(key)) {
@@ -152,6 +150,23 @@ final class RemoveTask implements WorldPrune.Task {
         return false;
     }
 
+    /**
+     * Drops chunks the game picked up, since one picked up after its backup was read may have changed. The
+     * game's list doesn't always name them all (see forEachInUse), so this also asks about the plan's chunks
+     * one by one, getting through the whole plan every second.
+     */
+    private void dropInUse() {
+        storage.forEachInUse(key -> {
+            if (planned.contains(key)) dropped.add(key);
+        });
+        int asks = Math.min(queue.length, Math.max(1024, queue.length / 20));
+        for (int i = 0; i < asks; i++) {
+            if (asked >= queue.length) asked = 0;
+            long key = queue[asked++];
+            if (storage.inUse(key)) dropped.add(key);
+        }
+    }
+
     private void submitBatch() {
         List<ChunkBackup> chunks = batch;
         int index = manifest.files++;
@@ -166,9 +181,7 @@ final class RemoveTask implements WorldPrune.Task {
     }
 
     private boolean write() {
-        storage.forEachInUse(key -> {
-            if (planned.contains(key)) dropped.add(key);
-        });
+        dropInUse();
         for (CompletableFuture<Void> write : writes) {
             if (!write.isDone()) return false;
         }

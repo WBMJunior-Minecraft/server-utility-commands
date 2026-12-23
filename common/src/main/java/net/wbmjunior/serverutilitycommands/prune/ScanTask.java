@@ -17,12 +17,16 @@ import java.util.concurrent.CompletionException;
 final class ScanTask implements WorldPrune.Task {
     private final CommandSourceStack source;
     private final PruneScanner scanner;
+    private final PruneStorage storage;
+    private final boolean wholeWorld;
     private final CompletableFuture<PrunePlan> result;
     private int ticks;
 
-    private ScanTask(CommandSourceStack source, PruneScanner scanner) {
+    private ScanTask(CommandSourceStack source, PruneScanner scanner, PruneStorage storage, boolean wholeWorld) {
         this.source = source;
         this.scanner = scanner;
+        this.storage = storage;
+        this.wholeWorld = wholeWorld;
         this.result = CompletableFuture.supplyAsync(() -> {
             try {
                 return scanner.run();
@@ -50,7 +54,7 @@ final class ScanTask implements WorldPrune.Task {
                 area,
                 new PruneScanner.Settings(WorldPrune.maxInhabitedTicks(maxSeconds), settings.bufferChunks,
                         settings.keepChunksWithPlayerItems));
-        ScanTask task = new ScanTask(source, scanner);
+        ScanTask task = new ScanTask(source, scanner, storage, area == null);
         WorldPrune.start(task);
         return task;
     }
@@ -68,6 +72,8 @@ final class ScanTask implements WorldPrune.Task {
         try {
             PrunePlan plan = result.join();
             if (plan == null) return true;
+            // The scan started from the chunks the game could list, which can leave out partly loaded ones.
+            if (wholeWorld) plan = scanner.without(plan, storage::inUse);
             WorldPrune.putPlan(plan);
             ServerUtilityCommands.LOG.info("World Prune scan of {}: {} of {} chunks can go", plan.dimension(),
                     plan.chunks().length, plan.existing());
