@@ -95,10 +95,10 @@ public final class TpaCommands {
             return 1;
         }
 
-        if (request.here()) {
-            Teleports.teleport(target, requester);
-        } else {
-            Teleports.teleport(requester, target);
+        if (!(request.here() ? Teleports.teleport(target, requester) : Teleports.teleport(requester, target))) {
+            requester.sendSystemMessage(Messages.error("%s accepted your teleport request, but the teleport didn't work", name(target)));
+            ctx.getSource().sendFailure(Messages.error("The teleport didn't work"));
+            return 0;
         }
         requester.sendSystemMessage(Messages.success("%s accepted your teleport request", name(target)));
         ctx.getSource().sendSuccess(() -> Messages.success("Accepted the request from %s", name(requester)), false);

@@ -126,6 +126,7 @@ public final class ServerUtilityCommands {
         PlayerDataStore.save(player.getUUID());
         if (data.nick() != null && !data.nick().isBlank()) DisplayNames.refresh(player);
         net.wbmjunior.serverutilitycommands.moderation.PlayerActions.restoreToggles(player);
+        if (data.flight()) net.wbmjunior.serverutilitycommands.moderation.PlayerActions.keepInTheAir(player);
         var mute = Mutes.get(player.getUUID());
         if (mute != null) player.sendSystemMessage(net.wbmjunior.serverutilitycommands.util.Messages.error(Mutes.describeForPlayer(mute)));
     }
@@ -141,6 +142,7 @@ public final class ServerUtilityCommands {
 
     public static void onServerTick(MinecraftServer server) {
         TpaRequests.tick(server);
+        net.wbmjunior.serverutilitycommands.teleport.RandomTeleports.tick(server);
         Freeze.tick(server);
         Announcements.tick(server);
         WorldPrune.tick(server);
@@ -148,6 +150,7 @@ public final class ServerUtilityCommands {
         if (SelfTest.enabled()) SelfTest.tick(server);
         if (++ticks % 20 == 0) {
             Afk.tick(server);
+            net.wbmjunior.serverutilitycommands.moderation.Vanish.tick(server);
             // Keep open /admin menus current, like health and the server's tick speed.
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (player.containerMenu instanceof GuiMenu menu) {

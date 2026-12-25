@@ -108,13 +108,7 @@ public final class HomeCommands {
             return 0;
         }
 
-        ServerLevel level = home.level(ctx.getSource().getServer());
-        if (level == null) {
-            ctx.getSource().sendFailure(Messages.error("Home '%s' is in a dimension that no longer exists (%s)", key, home.dimension()));
-            return 0;
-        }
-
-        Teleports.teleport(player, level, home.x(), home.y(), home.z(), home.yaw(), home.pitch());
+        if (!Teleports.teleport(ctx.getSource(), player, home, "Home '" + key + "'")) return 0;
         ctx.getSource().sendSuccess(() -> Messages.success("Welcome to '%s'", key), false);
         return 1;
     }
