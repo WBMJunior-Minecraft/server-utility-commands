@@ -150,6 +150,21 @@ public final class PlayerActions {
         if (changed) player.onUpdateAbilities();
     }
 
+    /**
+     * Lets someone who may fly fly on when they're in the air, after something stopped them there: logging back in,
+     * a new game mode or being unfrozen. Otherwise they'd drop from wherever they were.
+     */
+    public static void keepInTheAir(ServerPlayer player) {
+        var abilities = player.getAbilities();
+        if (!abilities.mayfly || abilities.flying || player.onGround() || player.isPassenger()) return;
+        var level = player.level();
+        if (!level.getFluidState(player.blockPosition()).isEmpty()) return;
+        // Someone a step above the ground, mid-jump or on stairs, just lands.
+        if (!level.noCollision(player, player.getBoundingBox().expandTowards(0, -2, 0))) return;
+        abilities.flying = true;
+        player.onUpdateAbilities();
+    }
+
     /** Gives back /fly and /god and tells the client again, even if the server already had them right. */
     public static void resendToggles(ServerPlayer player) {
         if (player == null || !PlayerDataStore.isOpen()) return;

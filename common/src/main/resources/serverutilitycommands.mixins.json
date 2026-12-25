@@ -17,6 +17,7 @@
     "ListPlayersCommandMixin",
     "MinecraftServerAccessor",
     "MsgCommandMixin",
+    "PlayerAdvancementsMixin",
     "PlayerListMixin",
     "PlayerMixin",
     "PlayerPvpMixin",

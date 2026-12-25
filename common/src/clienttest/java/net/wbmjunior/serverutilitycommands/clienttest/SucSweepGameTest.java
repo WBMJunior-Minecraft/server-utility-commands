@@ -122,12 +122,13 @@ final class SucSweepGameTest implements ClientTests.Test {
         List<String> before = server.call("inventory", name);
         List<String> pagesThatDidNotOpen = new ArrayList<>();
         for (int page : List.of(AdminHome.PLAYERS, AdminHome.MUTES, AdminHome.CHAT, AdminHome.WARPS, AdminHome.GROUPS, AdminHome.PRUNE, AdminHome.SERVER)) {
+            // The server answers a click a moment later, much later when the computer is busy, so wait for the page itself.
             send(context, "admin");
-            context.waitTicks(5);
-            String home = context.computeOnClient(SucSweepGameTest::screenTitle);
+            String home = titleOnceNot(context, null);
+            long clicked = System.currentTimeMillis();
             context.runOnClient(client -> click(client, page, 0, ClickType.PICKUP));
-            context.waitTicks(5);
-            String after = context.computeOnClient(SucSweepGameTest::screenTitle);
+            String after = titleOnceNot(context, home);
+            ServerUtilityCommands.LOG.info("SUC SWEEP page {}: {} -> {} after {} ms", page, home, after, System.currentTimeMillis() - clicked);
             if (after == null || after.equals(home)) pagesThatDidNotOpen.add(page + " (" + home + " -> " + after + ")");
             context.runOnClient(client -> client.player.closeContainer());
             context.waitTicks(2);
@@ -150,6 +151,13 @@ final class SucSweepGameTest implements ClientTests.Test {
                 }
             }
         }
+        // F moves an icon to the other hand on the player's screen. The menu doesn't have that slot, so the server must put it right.
+        send(context, "admin");
+        context.waitTicks(10);
+        context.runOnClient(client -> click(client, AdminHome.STATUS, 40, ClickType.SWAP));
+        context.waitTicks(20);
+        String offhand = context.computeOnClient(client -> client.player.getOffhandItem().getHoverName().getString());
+        check("F over an admin menu icon leaves nothing in the player's other hand on their screen: " + offhand, offhand.equals("Air"));
         context.runOnClient(client -> client.player.closeContainer());
         context.waitTicks(5);
         server.runCommand("gamemode survival " + name);
@@ -294,6 +302,16 @@ final class SucSweepGameTest implements ClientTests.Test {
         AbstractContainerMenu menu = client.player.containerMenu;
         if (menu == client.player.inventoryMenu) return;
         client.gameMode.handleInventoryMouseClick(menu.containerId, slot, button, input, client.player);
+    }
+
+    /** The open screen's title once it's no longer this one, or what it still is after 10 seconds. */
+    private static String titleOnceNot(GameTestContext context, String title) {
+        String now = title;
+        for (int wait = 0; wait < 100 && java.util.Objects.equals(now, title); wait++) {
+            context.waitTicks(2);
+            now = context.computeOnClient(SucSweepGameTest::screenTitle);
+        }
+        return now;
     }
 
     private static String screenTitle(Minecraft client) {

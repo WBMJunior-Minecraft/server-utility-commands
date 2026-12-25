@@ -21,10 +21,16 @@ import java.util.Map;
 final class NeoForgePermissions implements Perms.Bridge {
     private final Map<Perms.Node, PermissionNode<Boolean>> nodes = new HashMap<>();
 
+    /** The player {@link #checkJoining} is asking about, for the resolver, which isn't given a player then. */
+    private ServerPlayer joining;
+
     NeoForgePermissions() {
         for (Perms.Node node : Perms.all()) {
             PermissionNode<Boolean> permission = new PermissionNode<>(ServerUtilityCommands.MOD_ID, "command." + node.name(),
-                    PermissionTypes.BOOLEAN, (player, uuid, context) -> player != null && Perms.byLevel(player, node));
+                    PermissionTypes.BOOLEAN, (player, uuid, context) -> {
+                        ServerPlayer asked = player != null ? player : joining;
+                        return asked != null && asked.getUUID().equals(uuid) && Perms.byLevel(asked, node);
+                    });
             permission.setInformation(Component.literal(node.fullName()), Component.literal(node.description()));
             nodes.put(node, permission);
         }
@@ -40,6 +46,23 @@ final class NeoForgePermissions implements Perms.Bridge {
         if (permission == null) return fallback;
         Boolean allowed = PermissionAPI.getPermission(player, permission);
         return allowed == null ? fallback : allowed;
+    }
+
+    /**
+     * LuckPerms ties a player's settings to them in the logged-in event, which is after the join message and
+     * maintenance mode are decided. It has loaded their settings by then, so ask by id.
+     */
+    @Override
+    public boolean checkJoining(ServerPlayer player, Perms.Node node, boolean fallback) {
+        PermissionNode<Boolean> permission = nodes.get(node);
+        if (permission == null) return fallback;
+        joining = player;
+        try {
+            Boolean allowed = PermissionAPI.getOfflinePermission(player.getUUID(), permission);
+            return allowed == null ? fallback : allowed;
+        } finally {
+            joining = null;
+        }
     }
 
     @Override
