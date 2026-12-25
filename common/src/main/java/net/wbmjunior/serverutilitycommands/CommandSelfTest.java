@@ -78,6 +78,7 @@ import net.wbmjunior.serverutilitycommands.player.DisplayNames;
 import net.wbmjunior.serverutilitycommands.util.Durations;
 import net.wbmjunior.serverutilitycommands.util.JsonFiles;
 import net.wbmjunior.serverutilitycommands.util.Perms;
+import net.wbmjunior.serverutilitycommands.teleport.RandomTeleports;
 import net.wbmjunior.serverutilitycommands.teleport.Teleports;
 
 import java.nio.charset.StandardCharsets;
@@ -706,11 +707,23 @@ final class CommandSelfTest {
 
         StoredLocation start = StoredLocation.of(carol);
         command(carol, "rtp");
+        check("rtp doesn't hold up the server while a new place is made", near(carol, start));
+        finishRtp(carol);
         check("rtp moves Carol", !near(carol, start));
         check("rtp stays inside the world border", level.getWorldBorder().isWithinBounds(carol.blockPosition()));
         StoredLocation landed = StoredLocation.of(carol);
         command(carol, "rtp");
         check("rtp has a cooldown for non-operators", near(carol, landed));
+    }
+
+    /** Makes the chunks a random teleport waits for, as the server does between ticks. */
+    private void finishRtp(ServerPlayer player) {
+        for (int i = 0; i < 20 && RandomTeleports.isLooking(player); i++) {
+            var chunk = RandomTeleports.waitingFor(player);
+            level.getChunk(chunk.getMiddleBlockPosition(0));
+            RandomTeleports.tick(server);
+        }
+        check("the search for a random spot ends", !RandomTeleports.isLooking(player));
     }
 
     private int members(String group) {
