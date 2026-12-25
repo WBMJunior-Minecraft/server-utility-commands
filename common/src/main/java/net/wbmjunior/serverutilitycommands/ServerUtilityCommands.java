@@ -142,6 +142,7 @@ public final class ServerUtilityCommands {
 
     public static void onServerTick(MinecraftServer server) {
         TpaRequests.tick(server);
+        net.wbmjunior.serverutilitycommands.teleport.RandomTeleports.tick(server);
         Freeze.tick(server);
         Announcements.tick(server);
         WorldPrune.tick(server);

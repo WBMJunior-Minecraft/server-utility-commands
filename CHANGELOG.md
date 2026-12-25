@@ -3,6 +3,7 @@
 ## 1.1.3
 
 ### Fixed
+- `/rtp` made the whole server stop for a few seconds, for everyone, while it made the new place. It now looks in the background, says so, and teleports you a moment later.
 - Staff who get their permissions from LuckPerms or another permissions mod, and aren't operators, couldn't join during maintenance. The server asked for their permission too early to get an answer.
 - For the same reason, such staff who logged out vanished came back visible, with a join message. They now stay vanished.
 - `/home`, `/spawn`, `/warp`, `/back`, `/rtp` and an accepted `/tpa` during a fall kept the fall, so you died on arrival. They now start you fresh.
