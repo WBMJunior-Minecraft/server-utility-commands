@@ -236,6 +236,7 @@ final class CommandSelfTest {
         falling(alice, bob);
         quietWhileVanished(alice, bob);
         operatorsChangeDuringVanish(alice, bob);
+        checksOtherModsCallByName(alice, bob);
         menuLeavesNoGhosts(alice);
 
         // The test players leave before the server ticks again. NeoForge expects every player it ticks
@@ -477,6 +478,36 @@ final class CommandSelfTest {
     }
 
     /** Someone who becomes or stops being an operator while a player is vanished sees or loses that player properly. */
+    /**
+     * Speak Easy looks these three up by name, and does without them when it can't find them. So a changed name or
+     * parameter would quietly let muted players talk in its channels and show vanished ones in its lists.
+     */
+    private void checksOtherModsCallByName(ServerPlayer alice, ServerPlayer bob) {
+        check("Speak Easy hears that nobody is muted or vanished",
+                !askByName("Mutes", "isMuted", new Class<?>[] {UUID.class}, bob.getUUID())
+                        && !askByName("Mutes", "blockIfMuted", new Class<?>[] {ServerPlayer.class}, bob)
+                        && !askByName("Vanish", "isHiddenFrom", new Class<?>[] {ServerPlayer.class, ServerPlayer.class}, alice, bob));
+        command(alice, "mute Bob");
+        command(alice, "vanish");
+        check("Speak Easy can ask Mutes.isMuted(UUID)", askByName("Mutes", "isMuted", new Class<?>[] {UUID.class}, bob.getUUID()));
+        check("Speak Easy can ask Mutes.blockIfMuted(ServerPlayer)", askByName("Mutes", "blockIfMuted", new Class<?>[] {ServerPlayer.class}, bob));
+        check("Speak Easy can ask Vanish.isHiddenFrom(target, viewer)",
+                askByName("Vanish", "isHiddenFrom", new Class<?>[] {ServerPlayer.class, ServerPlayer.class}, alice, bob)
+                        && !askByName("Vanish", "isHiddenFrom", new Class<?>[] {ServerPlayer.class, ServerPlayer.class}, bob, alice));
+        command(alice, "vanish");
+        command(alice, "unmute Bob");
+    }
+
+    /** Asks the way Speak Easy does. The names are text on purpose, so that a rename doesn't change them here too. */
+    private boolean askByName(String type, String name, Class<?>[] parameters, Object... arguments) {
+        try {
+            return (boolean) Class.forName("net.wbmjunior.serverutilitycommands.moderation." + type).getMethod(name, parameters).invoke(null, arguments);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            check("other mods can still call " + type + "." + name + ": " + e, false);
+            return false;
+        }
+    }
+
     private void operatorsChangeDuringVanish(ServerPlayer alice, ServerPlayer bob) {
         command(alice, "vanish");
         clearSeen();
