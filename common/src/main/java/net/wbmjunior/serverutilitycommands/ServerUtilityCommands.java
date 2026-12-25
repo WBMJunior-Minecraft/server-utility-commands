@@ -150,6 +150,7 @@ public final class ServerUtilityCommands {
         if (SelfTest.enabled()) SelfTest.tick(server);
         if (++ticks % 20 == 0) {
             Afk.tick(server);
+            net.wbmjunior.serverutilitycommands.moderation.Vanish.tick(server);
             // Keep open /admin menus current, like health and the server's tick speed.
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 if (player.containerMenu instanceof GuiMenu menu) {

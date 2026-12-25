@@ -237,6 +237,7 @@ final class CommandSelfTest {
         joiningWithPermissionsMod(alice);
         falling(alice, bob);
         quietWhileVanished(alice, bob);
+        operatorsChangeDuringVanish(alice, bob);
         menuLeavesNoGhosts(alice);
 
         // The test players leave before the server ticks again. NeoForge expects every player it ticks
@@ -488,6 +489,32 @@ final class CommandSelfTest {
         alice.setHealth(alice.getMaxHealth());
     }
 
+    /** Someone who becomes or stops being an operator while a player is vanished sees or loses that player properly. */
+    private void operatorsChangeDuringVanish(ServerPlayer alice, ServerPlayer bob) {
+        command(alice, "vanish");
+        clearSeen();
+        command(alice, "op Bob");
+        command(alice, "vanish");
+        check("someone made an operator during a vanish gets the player back in their tab list", sentTabEntry("Bob", alice.getUUID()));
+        command(alice, "deop Bob");
+        Vanish.tick(server);
+
+        command(alice, "vanish");
+        clearSeen();
+        command(alice, "op Bob");
+        check("a new operator isn't sent a vanished player's body before their tab list entry", Vanish.isHiddenFrom(alice, bob));
+        Vanish.tick(server);
+        check("a new operator sees a vanished player within a second",
+                sentTabEntry("Bob", alice.getUUID()) && !Vanish.isHiddenFrom(alice, bob));
+        clearSeen();
+        command(alice, "deop Bob");
+        Vanish.tick(server);
+        check("someone who's no longer an operator stops seeing a vanished player within a second",
+                sentTabRemoval("Bob", alice.getUUID()) && Vanish.isHiddenFrom(alice, bob));
+        command(alice, "vanish");
+        check("and gets them back when they appear", sentTabEntry("Bob", alice.getUUID()) && !Vanish.isHiddenFrom(alice, bob));
+    }
+
     /** Whether the player was sent a system message made from a translation that starts with the key. */
     private boolean sawAbout(String player, String key) {
         for (Object message : channels.get(player).outboundMessages()) {
@@ -590,6 +617,14 @@ final class CommandSelfTest {
         } catch (java.io.IOException e) {
             return "";
         }
+    }
+
+    private boolean sentTabRemoval(String player, UUID id) {
+        for (Object message : channels.get(player).outboundMessages()) {
+            if (message instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket remove
+                    && remove.profileIds().contains(id)) return true;
+        }
+        return false;
     }
 
     private boolean sentTabEntry(String player, UUID id) {
