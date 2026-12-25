@@ -44,7 +44,7 @@ public final class Vanish {
         return VANISHED.contains(player.getUUID());
     }
 
-    /** True when viewer shouldn't see target. */
+    /** True when viewer shouldn't see target. Speak Easy calls this by name, so its name and parameters must stay as they are. */
     public static boolean isHiddenFrom(ServerPlayer target, ServerPlayer viewer) {
         return target != viewer && isVanished(target) && !seesVanished(viewer);
     }
