@@ -10,6 +10,7 @@
 - A player frozen in mid-air built up a long fall while standing still, and died after being unfrozen. That no longer happens.
 - Players with `/fly` on dropped out of the air when they logged back in, were unfrozen or had their game mode changed. They now keep flying.
 - The deaths and advancements of a vanished player were still announced to everyone. Now only players who can see vanished players get them.
+- If someone was made an operator while a player was vanished, that player stayed invisible to them even after coming back, until one of them rejoined. Now a change of operator status or permission shows or hides vanished players within a second.
 - `/vanish` said it ends when you log out, though by default it doesn't. The message now follows the `vanish.lastsThroughLogout` setting.
 - Pressing F over an icon in the `/admin` menus left a copy of the icon in your other hand on your screen. It wasn't a real item, and it's gone now.
 - `/home` said "Welcome" and `/tpaccept` said the request was accepted, even when the teleport didn't happen. They now say it didn't.

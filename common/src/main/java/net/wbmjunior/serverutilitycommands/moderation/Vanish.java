@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.wbmjunior.serverutilitycommands.config.Config;
 import net.wbmjunior.serverutilitycommands.data.PlayerData;
@@ -13,8 +14,10 @@ import net.wbmjunior.serverutilitycommands.mixin.TrackedEntityInvoker;
 import net.wbmjunior.serverutilitycommands.util.Messages;
 import net.wbmjunior.serverutilitycommands.util.Perms;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -27,6 +30,11 @@ import java.util.function.Supplier;
  */
 public final class Vanish {
     private static final Set<UUID> VANISHED = new HashSet<>();
+    /**
+     * Whether each player online is shown vanished players. A player's game needs the tab list entry before the
+     * body, so what they're shown only changes in {@link #tick}, not the moment their permissions do.
+     */
+    private static final Map<UUID, Boolean> SEES = new HashMap<>();
     /** The vanished player whose death or advancement the game is announcing right now, or null. */
     private static ServerPlayer announced;
 
@@ -38,7 +46,28 @@ public final class Vanish {
 
     /** True when viewer shouldn't see target. */
     public static boolean isHiddenFrom(ServerPlayer target, ServerPlayer viewer) {
-        return target != viewer && isVanished(target) && !Perms.has(viewer, Perms.SEE_VANISHED);
+        return target != viewer && isVanished(target) && !seesVanished(viewer);
+    }
+
+    private static boolean seesVanished(ServerPlayer viewer) {
+        Boolean sees = SEES.get(viewer.getUUID());
+        return sees != null ? sees : Perms.has(viewer, Perms.SEE_VANISHED);
+    }
+
+    /** Shows or hides the vanished players for anyone who was made an operator, or got or lost the permission, since. */
+    public static void tick(MinecraftServer server) {
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        for (ServerPlayer viewer : players) {
+            boolean sees = Perms.has(viewer, Perms.SEE_VANISHED);
+            Boolean before = SEES.put(viewer.getUUID(), sees);
+            if (VANISHED.isEmpty() || before == null || before == sees) continue;
+            List<ServerPlayer> vanished = players.stream().filter(p -> p != viewer && isVanished(p)).toList();
+            if (vanished.isEmpty()) continue;
+            // The tab list entry has to arrive before the body, and leave after it.
+            if (sees) viewer.connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(vanished));
+            for (ServerPlayer player : vanished) refreshTracking(player);
+            if (!sees) viewer.connection.send(new ClientboundPlayerInfoRemovePacket(vanished.stream().map(ServerPlayer::getUUID).toList()));
+        }
     }
 
     /**
@@ -56,7 +85,7 @@ public final class Vanish {
         if (vanish == isVanished(player)) return;
         player.level().getServer().invalidateStatus(); // the server list's player count
         List<ServerPlayer> others = player.level().getServer().getPlayerList().getPlayers().stream()
-                .filter(viewer -> viewer != player && !Perms.has(viewer, Perms.SEE_VANISHED))
+                .filter(viewer -> viewer != player && !seesVanished(viewer))
                 .toList();
         Component fakeMessage = Component.translatable(vanish ? "multiplayer.player.left" : "multiplayer.player.joined",
                 player.getDisplayName()).withStyle(ChatFormatting.YELLOW);
@@ -102,6 +131,7 @@ public final class Vanish {
      * vanished that nobody saw them come in.
      */
     public static void onJoin(ServerPlayer joined) {
+        SEES.put(joined.getUUID(), Perms.has(joined, Perms.SEE_VANISHED));
         if (isVanished(joined)) {
             joined.sendSystemMessage(Messages.info("You joined vanished, so other players didn't see a join message. Use /vanish to appear"));
             Component note = Component.empty().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)
@@ -110,7 +140,7 @@ public final class Vanish {
                 if (viewer != joined && Perms.has(viewer, Perms.SEE_VANISHED)) viewer.sendSystemMessage(note);
             }
         }
-        if (VANISHED.isEmpty() || Perms.has(joined, Perms.SEE_VANISHED)) return;
+        if (VANISHED.isEmpty() || seesVanished(joined)) return;
         List<UUID> hidden = joined.level().getServer().getPlayerList().getPlayers().stream()
                 .filter(other -> other != joined && isVanished(other))
                 .map(ServerPlayer::getUUID)
@@ -142,10 +172,12 @@ public final class Vanish {
     /** Runs when a player leaves. What they'll come back as was already saved by {@link #setVanished}. */
     public static void forget(ServerPlayer player) {
         VANISHED.remove(player.getUUID());
+        SEES.remove(player.getUUID());
     }
 
     public static void clear() {
         VANISHED.clear();
+        SEES.clear();
     }
 
     private static void remember(ServerPlayer player, boolean vanished) {
