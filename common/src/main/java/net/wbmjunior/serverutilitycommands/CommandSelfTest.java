@@ -1,5 +1,6 @@
 package net.wbmjunior.serverutilitycommands;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.TimeSource;
 import net.minecraft.Util;
 import com.mojang.authlib.GameProfile;
@@ -230,6 +231,10 @@ final class CommandSelfTest {
         lastingVanish(bob);
         lastingToggles(alice);
         fittedTitles(alice);
+        joiningWithPermissionsMod(alice);
+        falling(alice, bob);
+        quietWhileVanished(alice, bob);
+        menuLeavesNoGhosts(alice);
 
         // The test players leave before the server ticks again. NeoForge expects every player it ticks
         // to have joined through a real connection.
@@ -345,6 +350,154 @@ final class CommandSelfTest {
         again.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         check("back in survival, Frank can't fly", !again.getAbilities().mayfly);
         server.getPlayerList().remove(again);
+    }
+
+    /**
+     * A permissions mod loads a player's settings partway through joining, as LuckPerms does. Staff it lets in must
+     * get in during maintenance, and staff who left vanished must come back vanished, though they aren't operators.
+     */
+    private void joiningWithPermissionsMod(ServerPlayer alice) {
+        Perms.Bridge real = Perms.bridge();
+        Perms.setBridge(new Perms.Bridge() {
+            private boolean staff(ServerPlayer player, Perms.Node node, boolean fallback) {
+                return fallback || player.getName().getString().equals("Grace") && (node == Perms.MAINTENANCE_JOIN || node == Perms.VANISH);
+            }
+
+            @Override
+            public boolean check(ServerPlayer player, Perms.Node node, boolean fallback) {
+                boolean loaded = server.getPlayerList().getPlayer(player.getUUID()) == player;
+                return loaded ? staff(player, node, fallback) : fallback;
+            }
+
+            @Override
+            public boolean checkJoining(ServerPlayer player, Perms.Node node, boolean fallback) {
+                return staff(player, node, fallback);
+            }
+        });
+        try {
+            ServerPlayer grace = join("Grace", false);
+            command(grace, "vanish");
+            check("a permissions mod lets Grace vanish", Vanish.isVanished(grace));
+            server.getPlayerList().remove(grace);
+            Vanish.forget(grace);
+            for (String name : List.of("Bob", "Carol")) command(alice, "maintenance allow " + name);
+            command(alice, "maintenance on");
+            clearSeen();
+            grace = join("Grace", false);
+            check("staff from a permissions mod can join during maintenance", !sent("Grace", ClientboundDisconnectPacket.class));
+            check("staff from a permissions mod who left vanished come back vanished", Vanish.isVanished(grace) && !saw("Bob", "Grace joined"));
+            server.getPlayerList().remove(grace);
+            Vanish.forget(grace);
+            ServerPlayer heidi = join("Heidi", false);
+            check("others are still sent home during maintenance", sent("Heidi", ClientboundDisconnectPacket.class));
+            if (server.getPlayerList().getPlayer(heidi.getUUID()) != null) {
+                heidi.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(Maintenance.kickMessage()));
+            }
+            command(alice, "maintenance off");
+            for (String name : List.of("Bob", "Carol")) command(alice, "maintenance disallow " + name);
+        } finally {
+            Perms.setBridge(real);
+        }
+    }
+
+    /** A teleport or a freeze ends a fall, and someone flying with /fly doesn't drop when they come back. */
+    private void falling(ServerPlayer alice, ServerPlayer bob) {
+        command(bob, "sethome landing");
+        bob.fallDistance = 60;
+        command(bob, "home landing");
+        check("teleporting ends a fall", bob.fallDistance == 0);
+        command(bob, "delhome landing");
+
+        command(alice, "freeze Bob");
+        StoredLocation held = PlayerDataStore.get(bob.getUUID()).frozenAt();
+        bob.fallDistance = 60;
+        bob.setPos(held.x(), held.y() - 2, held.z());
+        Freeze.tick(server);
+        check("holding a frozen player in the air ends their fall", near(bob, held) && bob.fallDistance == 0);
+        command(alice, "unfreeze Bob");
+
+        ServerPlayer ivan = join("Ivan", false);
+        command(alice, "fly Ivan on");
+        ivan.setPos(ivan.getX(), 300, ivan.getZ());
+        ivan.setOnGround(false);
+        ivan.getAbilities().flying = true;
+        command(alice, "freeze Ivan");
+        command(alice, "unfreeze Ivan");
+        check("unfreezing someone who flew in the air lets them fly on", ivan.getAbilities().flying);
+        ivan.getAbilities().flying = true;
+        ivan.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        ivan.getAbilities().flying = true;
+        ivan.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        check("someone flying with /fly keeps flying when their game mode changes", ivan.getAbilities().flying);
+        server.getPlayerList().remove(ivan);
+        ServerPlayer back = join("Ivan", false);
+        check("someone who logged out flying with /fly comes back flying", back.getAbilities().mayfly && back.getAbilities().flying);
+        BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, back.blockPosition());
+        back.setPos(back.getX(), ground.getY(), back.getZ());
+        back.setOnGround(true);
+        back.getAbilities().flying = false;
+        server.getPlayerList().remove(back);
+        back = join("Ivan", false);
+        check("someone who logged out standing doesn't come back flying", back.getAbilities().mayfly && !back.getAbilities().flying);
+        command(alice, "fly Ivan off");
+        server.getPlayerList().remove(back);
+
+        // A teleport the game or another mod refuses must not be reported as done.
+        ServerPlayer judy = join("Judy", false);
+        PlayerDataStore.get(judy.getUUID()).homes().put("far", new StoredLocation("minecraft:the_nether", 0, 100, 0, 0, 0));
+        server.getPlayerList().remove(judy);
+        clearSeen();
+        command(judy, "home far");
+        check("/home doesn't say welcome when the teleport didn't happen", !saw("Judy", "Welcome"));
+    }
+
+    /** While someone is vanished, nobody who can't see them reads about their deaths and advancements. */
+    private void quietWhileVanished(ServerPlayer alice, ServerPlayer bob) {
+        clearSeen();
+        command(alice, "vanish");
+        check("vanish says whether it lasts through logging out", !saw("Alice", "ends when you log out"));
+        clearSeen();
+        var holder = server.getAdvancements().get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("story/mine_stone"));
+        for (String criterion : holder.value().criteria().keySet()) alice.getAdvancements().revoke(holder, criterion);
+        for (String criterion : holder.value().criteria().keySet()) alice.getAdvancements().award(holder, criterion);
+        check("a vanished player's advancement isn't announced to those who can't see them",
+                sawAbout("Alice", "chat.type.advancement") && !sawAbout("Bob", "chat.type.advancement"));
+        clearSeen();
+        alice.die(alice.damageSources().genericKill());
+        check("a vanished player's death isn't announced to those who can't see them",
+                sawAbout("Alice", "death.") && !sawAbout("Bob", "death."));
+        command(alice, "vanish");
+        clearSeen();
+        alice.die(alice.damageSources().genericKill());
+        check("a visible player's death is announced", sawAbout("Bob", "death."));
+        alice.setHealth(alice.getMaxHealth());
+    }
+
+    /** Whether the player was sent a system message made from a translation that starts with the key. */
+    private boolean sawAbout(String player, String key) {
+        for (Object message : channels.get(player).outboundMessages()) {
+            if (message instanceof ClientboundSystemChatPacket chat
+                    && chat.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                    && text.getKey().startsWith(key)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Pressing F over a menu icon makes the player's game move it to the other hand, a slot the menu doesn't have.
+     * So the server has to send the player's own inventory again too, or the icon stays in their hand on their screen.
+     */
+    private void menuLeavesNoGhosts(ServerPlayer alice) {
+        command(alice, "admin");
+        clearSeen();
+        alice.containerMenu.clicked(AdminHome.STATUS, 40, net.minecraft.world.inventory.ClickType.SWAP, alice);
+        boolean resent = false;
+        for (Object message : channels.get("Alice").outboundMessages()) {
+            if (message instanceof net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket content
+                    && content.getContainerId() == alice.inventoryMenu.containerId) resent = true;
+        }
+        check("a click with F in a menu leaves no icon in the player's hand", resent);
+        alice.closeContainer();
     }
 
     /** Whether the last abilities packet came after the respawn packet and lets the player fly. */

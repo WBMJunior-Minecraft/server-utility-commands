@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.server.level.ServerPlayer;
+import net.wbmjunior.serverutilitycommands.config.Config;
 import net.wbmjunior.serverutilitycommands.data.PlayerData;
 import net.wbmjunior.serverutilitycommands.data.PlayerDataStore;
 import net.wbmjunior.serverutilitycommands.moderation.Vanish;
@@ -27,7 +28,8 @@ public final class ModerationCommands {
         boolean vanish = !Vanish.isVanished(player);
         Vanish.setVanished(player, vanish);
         ctx.getSource().sendSuccess(() -> vanish
-                ? Messages.success("You vanished. Players who aren't operators can't see you, and they saw you leave. Vanish ends when you log out")
+                ? Messages.success("You vanished. Players who aren't operators can't see you, and they saw you leave. "
+                        + (Config.get().vanish.lastsThroughLogout ? "You stay vanished if you log out and come back" : "Vanish ends when you log out"))
                 : Messages.success("You're visible again, and players saw you join"), true);
         return 1;
     }

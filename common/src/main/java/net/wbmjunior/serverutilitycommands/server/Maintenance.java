@@ -119,7 +119,7 @@ public final class Maintenance {
 
     /** At join, before the join message: marks a player the permissions mod doesn't let in. */
     public static void beforeJoin(ServerPlayer player) {
-        if (isOn() && !mayJoin(player)) TURNED_AWAY.add(player.getUUID());
+        if (isOn() && !isAllowed(player.getName().getString()) && !Perms.hasJoining(player, Perms.MAINTENANCE_JOIN)) TURNED_AWAY.add(player.getUUID());
     }
 
     /** At the end of joining: sends a turned-away player home, with no join or leave message. */
