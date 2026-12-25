@@ -126,6 +126,7 @@ public final class ServerUtilityCommands {
         PlayerDataStore.save(player.getUUID());
         if (data.nick() != null && !data.nick().isBlank()) DisplayNames.refresh(player);
         net.wbmjunior.serverutilitycommands.moderation.PlayerActions.restoreToggles(player);
+        if (data.flight()) net.wbmjunior.serverutilitycommands.moderation.PlayerActions.keepInTheAir(player);
         var mute = Mutes.get(player.getUUID());
         if (mute != null) player.sendSystemMessage(net.wbmjunior.serverutilitycommands.util.Messages.error(Mutes.describeForPlayer(mute)));
     }

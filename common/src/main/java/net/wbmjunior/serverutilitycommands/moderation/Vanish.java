@@ -17,6 +17,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Vanished players are hidden from anyone without serverutilitycommands.command.vanish.see (operators, by
@@ -25,6 +27,8 @@ import java.util.UUID;
  */
 public final class Vanish {
     private static final Set<UUID> VANISHED = new HashSet<>();
+    /** The vanished player whose death or advancement the game is announcing right now, or null. */
+    private static ServerPlayer announced;
 
     private Vanish() {}
 
@@ -85,7 +89,7 @@ public final class Vanish {
         if (!Config.get().vanish.lastsThroughLogout) return;
         PlayerData data = PlayerDataStore.get(player.getUUID());
         if (!data.vanished()) return;
-        if (Perms.has(player, Perms.VANISH)) {
+        if (Perms.hasJoining(player, Perms.VANISH)) {
             VANISHED.add(player.getUUID());
         } else {
             // They lost the right to vanish while they were away.
@@ -112,6 +116,27 @@ public final class Vanish {
                 .map(ServerPlayer::getUUID)
                 .toList();
         if (!hidden.isEmpty()) joined.connection.send(new ClientboundPlayerInfoRemovePacket(hidden));
+    }
+
+    /**
+     * Runs something the game announces about a player, a death or an advancement. While they're vanished, the
+     * announcement only goes to those who can see them.
+     */
+    public static <T> T announcing(ServerPlayer player, Supplier<T> action) {
+        ServerPlayer before = announced;
+        announced = isVanished(player) ? player : null;
+        try {
+            return action.get();
+        } finally {
+            announced = before;
+        }
+    }
+
+    /** What each player is sent of a message to everyone: nothing, when it's about someone they can't see. */
+    public static Function<ServerPlayer, Component> onlyForThoseWhoSee(Function<ServerPlayer, Component> messages) {
+        ServerPlayer about = announced;
+        if (about == null) return messages;
+        return viewer -> isHiddenFrom(about, viewer) ? null : messages.apply(viewer);
     }
 
     /** Runs when a player leaves. What they'll come back as was already saved by {@link #setVanished}. */

@@ -1,7 +1,10 @@
 package net.wbmjunior.serverutilitycommands.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.GameType;
 import net.wbmjunior.serverutilitycommands.moderation.PlayerActions;
 import net.wbmjunior.serverutilitycommands.moderation.Vanish;
@@ -34,8 +37,21 @@ public abstract class ServerPlayerMixin {
     }
 
     /** Changing game mode resets flight and god mode to what the new mode gives. */
-    @Inject(method = "setGameMode", at = @At("RETURN"))
-    private void serverutilitycommands$keepTogglesOnModeChange(GameType mode, CallbackInfoReturnable<Boolean> cir) {
-        if (cir.getReturnValueZ()) PlayerActions.restoreToggles((ServerPlayer) (Object) this);
+    @WrapMethod(method = "setGameMode")
+    private boolean serverutilitycommands$keepTogglesOnModeChange(GameType mode, Operation<Boolean> original) {
+        ServerPlayer self = (ServerPlayer) (Object) this;
+        boolean flying = self.getAbilities().flying;
+        boolean changed = original.call(mode);
+        if (changed) {
+            PlayerActions.restoreToggles(self);
+            if (flying) PlayerActions.keepInTheAir(self);
+        }
+        return changed;
+    }
+
+    /** A vanished player's death is only announced to those who can see them. */
+    @WrapMethod(method = "die")
+    private void serverutilitycommands$quietWhileVanished(DamageSource source, Operation<Void> original) {
+        Vanish.announcing((ServerPlayer) (Object) this, () -> original.call(source));
     }
 }

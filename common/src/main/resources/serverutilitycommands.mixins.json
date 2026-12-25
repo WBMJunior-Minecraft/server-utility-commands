@@ -17,6 +17,7 @@
     "MinecraftServerAccessor",
     "MsgCommandMixin",
     "PermissionProviderCheckMixin",
+    "PlayerAdvancementsMixin",
     "PlayerListMixin",
     "PlayerMixin",
     "PlayerPvpMixin",
