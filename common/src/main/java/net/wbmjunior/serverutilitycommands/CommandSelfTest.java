@@ -376,7 +376,8 @@ final class CommandSelfTest {
         });
         try {
             ServerPlayer grace = join("Grace", false);
-            command(grace, "vanish");
+            // A world an earlier test run used may still have her vanished.
+            if (!Vanish.isVanished(grace)) command(grace, "vanish");
             check("a permissions mod lets Grace vanish", Vanish.isVanished(grace));
             server.getPlayerList().remove(grace);
             Vanish.forget(grace);
