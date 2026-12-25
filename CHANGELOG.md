@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.3
+
+### Fixed
+- Staff who get their permissions from LuckPerms or another permissions mod, and aren't operators, couldn't join during maintenance. The server asked for their permission too early to get an answer.
+- For the same reason, such staff who logged out vanished came back visible, with a join message. They now stay vanished.
+- `/home`, `/spawn`, `/warp`, `/back`, `/rtp` and an accepted `/tpa` during a fall kept the fall, so you died on arrival. They now start you fresh.
+- A player frozen in mid-air built up a long fall while standing still, and died after being unfrozen. That no longer happens.
+- Players with `/fly` on dropped out of the air when they logged back in, were unfrozen or had their game mode changed. They now keep flying.
+- The deaths and advancements of a vanished player were still announced to everyone. Now only players who can see vanished players get them.
+- `/vanish` said it ends when you log out, though by default it doesn't. The message now follows the `vanish.lastsThroughLogout` setting.
+- Pressing F over an icon in the `/admin` menus left a copy of the icon in your other hand on your screen. It wasn't a real item, and it's gone now.
+- `/home` said "Welcome" and `/tpaccept` said the request was accepted, even when the teleport didn't happen. They now say it didn't.
+
 ## 1.1.2
 
 ### Fixed
