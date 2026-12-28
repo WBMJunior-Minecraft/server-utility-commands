@@ -23,6 +23,14 @@ public final class Perms {
         /** The permissions mod's answer, or {@code fallback} when it has no setting for this node. */
         boolean check(ServerPlayer player, Node node, boolean fallback);
 
+        /**
+         * The same for a player who is only just joining. Permissions mods such as LuckPerms tie their settings to
+         * the player partway through that, and until then {@link #check} gets no answer from them.
+         */
+        default boolean checkJoining(ServerPlayer player, Node node, boolean fallback) {
+            return check(player, node, fallback);
+        }
+
         /** True when no permissions mod is answering, so every answer is just the op level from the config. */
         default boolean levelsOnly() {
             return false;
@@ -117,12 +125,21 @@ public final class Perms {
     }
 
     public static boolean has(ServerPlayer player, Node node) {
+        return has(player, node, false);
+    }
+
+    /** Like {@link #has(ServerPlayer, Node)}, for a player who is only just joining. */
+    public static boolean hasJoining(ServerPlayer player, Node node) {
+        return has(player, node, true);
+    }
+
+    private static boolean has(ServerPlayer player, Node node, boolean joining) {
         if (!Config.get().enabled(node)) return false;
         boolean byLevel = byLevel(player, node);
         Bridge current = bridge;
         if (current == null) return byLevel;
         try {
-            return current.check(player, node, byLevel);
+            return joining ? current.checkJoining(player, node, byLevel) : current.check(player, node, byLevel);
         } catch (RuntimeException | LinkageError e) {
             return byLevel;
         }

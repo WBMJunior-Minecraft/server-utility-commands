@@ -19,6 +19,8 @@ public final class Teleports {
                 // 1.21.1 says yes even when another mod stopped the change of dimension.
                 && player.level() == level;
         if (moved) {
+            // The game counts a fall on through a teleport, and /home from a long fall would kill on arrival.
+            player.resetFallDistance();
             PlayerDataStore.get(player.getUUID()).setBack(from);
             PlayerDataStore.save(player.getUUID());
         }

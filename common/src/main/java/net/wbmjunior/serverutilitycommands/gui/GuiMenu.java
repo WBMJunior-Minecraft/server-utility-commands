@@ -44,6 +44,8 @@ public final class GuiMenu extends ChestMenu {
         // The client already moved the item on its side, so put everything back as it really is.
         setCarried(ItemStack.EMPTY);
         sendAllDataToRemote();
+        // Pressing F moves the icon to the player's other hand on their screen, a slot this menu doesn't have.
+        if (kind.equals("SWAP")) player.inventoryMenu.sendAllDataToRemote();
     }
 
     /** Presses the button in a slot. The build server's self-test calls this directly. */

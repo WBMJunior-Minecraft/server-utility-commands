@@ -28,6 +28,7 @@ public final class Mutes {
         return mute;
     }
 
+    /** Speak Easy calls this by name, so its name and parameters must stay as they are. */
     public static boolean isMuted(UUID player) {
         return get(player) != null;
     }
@@ -44,7 +45,12 @@ public final class Mutes {
         return removed;
     }
 
-    /** Tells a muted player why their message didn't go through. @return true if they're muted */
+    /**
+     * Tells a muted player why their message didn't go through.
+     * Speak Easy calls this by name, so its name and parameters must stay as they are.
+     *
+     * @return true if they're muted
+     */
     public static boolean blockIfMuted(ServerPlayer player) {
         Mute mute = get(player.getUUID());
         if (mute == null) return false;

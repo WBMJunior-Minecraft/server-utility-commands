@@ -22,10 +22,12 @@ import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.net.SocketAddress;
+import java.util.function.Function;
 import net.wbmjunior.serverutilitycommands.moderation.Mutes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -94,6 +96,13 @@ public abstract class PlayerListMixin {
         for (ServerPlayer viewer : playerList.getPlayers()) {
             if (!Vanish.isHiddenFrom(player, viewer)) viewer.connection.send(packet);
         }
+    }
+
+    /** A vanished player's death or advancement is only announced to those who can see them. */
+    @ModifyVariable(method = "broadcastSystemMessage(Lnet/minecraft/network/chat/Component;Ljava/util/function/Function;Z)V",
+            at = @At("HEAD"), argsOnly = true)
+    private Function<ServerPlayer, Component> serverutilitycommands$quietAboutVanished(Function<ServerPlayer, Component> messages) {
+        return Vanish.onlyForThoseWhoSee(messages);
     }
 
     /**
