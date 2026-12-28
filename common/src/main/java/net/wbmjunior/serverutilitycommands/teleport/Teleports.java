@@ -17,6 +17,8 @@ public final class Teleports {
         StoredLocation from = StoredLocation.of(player);
         boolean moved = player.teleportTo(level, x, y, z, Set.of(), yaw, pitch, false);
         if (moved) {
+            // The game counts a fall on through a teleport, and /home from a long fall would kill on arrival.
+            player.resetFallDistance();
             PlayerDataStore.get(player.getUUID()).setBack(from);
             PlayerDataStore.save(player.getUUID());
         }

@@ -29,7 +29,10 @@ public final class Freeze {
         if (frozen) {
             player.getAbilities().flying = false;
             player.onUpdateAbilities();
+        } else {
+            PlayerActions.keepInTheAir(player);
         }
+        player.resetFallDistance();
     }
 
     /** Puts frozen players back where they were frozen. Runs every tick. */
@@ -44,6 +47,8 @@ public final class Freeze {
                 // Keep where they're looking, so the freeze doesn't fight their mouse.
                 player.teleportTo(level, at.x(), at.y(), at.z(), Set.of(), player.getYRot(), player.getXRot(), false);
                 player.setDeltaMovement(0, 0, 0);
+                // Being held in the air isn't a fall, or they'd die of it on landing.
+                player.resetFallDistance();
             }
         }
     }

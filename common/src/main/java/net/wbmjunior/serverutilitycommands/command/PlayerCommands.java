@@ -12,10 +12,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.wbmjunior.serverutilitycommands.data.PlayerDataStore;
 import net.wbmjunior.serverutilitycommands.group.Report;
@@ -24,6 +22,8 @@ import net.wbmjunior.serverutilitycommands.moderation.PlayerActions;
 import net.wbmjunior.serverutilitycommands.player.Afk;
 import net.wbmjunior.serverutilitycommands.player.Colors;
 import net.wbmjunior.serverutilitycommands.player.DisplayNames;
+import net.wbmjunior.serverutilitycommands.moderation.Freeze;
+import net.wbmjunior.serverutilitycommands.teleport.RandomTeleports;
 import net.wbmjunior.serverutilitycommands.teleport.Teleports;
 import net.wbmjunior.serverutilitycommands.util.Args;
 import net.wbmjunior.serverutilitycommands.util.Durations;
@@ -222,33 +222,30 @@ public final class PlayerCommands {
                     Durations.format(cooldown - (now - last))));
             return 0;
         }
-        BlockPos spot = findSpot(level, level.getRandom());
-        if (spot == null) {
-            ctx.getSource().sendFailure(Messages.error("Couldn't find a safe spot. Try again"));
+        if (RandomTeleports.isLooking(player)) {
+            ctx.getSource().sendFailure(Messages.error("Still looking for a safe spot"));
             return 0;
         }
-        if (!Teleports.teleport(player, level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, player.getYRot(), player.getXRot())) {
-            ctx.getSource().sendFailure(Messages.error("Couldn't teleport you"));
-            return 0;
-        }
-        if (!noCooldown) LAST_RTP.put(player.getUUID(), now);
-        ctx.getSource().sendSuccess(() -> Messages.success("Teleported you to %d, %d, %d. Use /back to return",
-                spot.getX(), spot.getY(), spot.getZ()), false);
+        CommandSourceStack source = ctx.getSource();
+        RandomTeleports.look(player, level, spot -> {
+            if (spot == null) {
+                source.sendFailure(Messages.error("Couldn't find a safe spot. Try again"));
+                return;
+            }
+            // Looking can take a moment, and the player may have died or been frozen or gone elsewhere meanwhile.
+            ServerPlayer here = source.getServer().getPlayerList().getPlayer(player.getUUID());
+            if (here == null) return;
+            if (here.level() != level || !here.isAlive() || Freeze.isFrozen(here)
+                    || !Teleports.teleport(here, level, spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, here.getYRot(), here.getXRot())) {
+                source.sendFailure(Messages.error("Couldn't teleport you"));
+                return;
+            }
+            if (!noCooldown) LAST_RTP.put(here.getUUID(), System.currentTimeMillis());
+            source.sendSuccess(() -> Messages.success("Teleported you to %d, %d, %d. Use /back to return",
+                    spot.getX(), spot.getY(), spot.getZ()), false);
+        });
+        if (RandomTeleports.isLooking(player)) source.sendSuccess(() -> Messages.info("Looking for a safe spot..."), false);
         return 1;
-    }
-
-    /** A dry, solid spot inside the world border, or null after a few tries. Loads the chunks it checks. */
-    public static BlockPos findSpot(ServerLevel level, RandomSource random) {
-        WorldBorder border = level.getWorldBorder();
-        int radius = (int) Math.max(16, Math.min(net.wbmjunior.serverutilitycommands.config.Config.get().randomTeleport.maxRadius, border.getSize() / 2 - 16));
-        for (int attempt = 0; attempt < 12; attempt++) {
-            int x = (int) Math.floor(border.getCenterX()) + random.nextInt(radius * 2 + 1) - radius;
-            int z = (int) Math.floor(border.getCenterZ()) + random.nextInt(radius * 2 + 1) - radius;
-            if (!border.isWithinBounds(new BlockPos(x, 0, z))) continue;
-            BlockPos feet = safeSpot(level, x, z);
-            if (feet != null) return feet;
-        }
-        return null;
     }
 
     /** Where a player can stand at this column: on solid, dry ground with room to stand. Loads the chunk. */
@@ -280,5 +277,6 @@ public final class PlayerCommands {
 
     public static void clear() {
         LAST_RTP.clear();
+        RandomTeleports.clear();
     }
 }
